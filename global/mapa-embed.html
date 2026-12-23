@@ -1,5 +1,58 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos</title></head><body>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos</title>
+<style id="geoGlobalRoadDialogResponsive">
+/* Geotracia Global: adaptar el formulario heredado Agregar camino al viewport. */
+html,body{min-height:100%;max-width:100%;overflow-x:hidden}
+#dialog[open]{
+  box-sizing:border-box;
+  width:min(780px,calc(100vw - 32px));
+  max-width:calc(100vw - 32px);
+  max-height:calc(100dvh - 32px);
+  margin:auto;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+#dialog[open] .dialog-head,
+#dialog[open] .dialog-foot{flex:0 0 auto}
+#dialog[open] .dialog-head{padding:clamp(10px,1.5vh,17px) clamp(14px,2vw,20px)}
+#dialog[open] .dialog-body{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  padding:clamp(10px,1.5vh,17px) clamp(14px,2vw,20px);
+}
+#dialog[open] .dialog-foot{
+  position:sticky;
+  bottom:0;
+  z-index:5;
+  padding:10px clamp(12px,2vw,20px);
+  background:#fbfcfe;
+}
+#dialog[open] .dialog-body .form-grid,
+#dialog[open] .dialog-body .grid,
+#dialog[open] .dialog-body .form-row{min-width:0;max-width:100%}
+#dialog[open] .dialog-body input,
+#dialog[open] .dialog-body select,
+#dialog[open] .dialog-body textarea{min-width:0;max-width:100%;box-sizing:border-box}
+@media(max-width:700px){
+  #dialog[open]{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:11px}
+  #dialog[open] .dialog-head{padding:11px 13px}
+  #dialog[open] .dialog-head h2{font-size:16px}
+  #dialog[open] .dialog-body{padding:10px 12px}
+  #dialog[open] .dialog-foot{padding:9px 12px;gap:7px;flex-wrap:wrap}
+}
+@media(max-height:760px) and (min-width:701px){
+  #dialog[open]{max-height:calc(100dvh - 20px)}
+  #dialog[open] .dialog-head{padding-top:9px;padding-bottom:9px}
+  #dialog[open] .dialog-body{padding-top:10px;padding-bottom:10px}
+  #dialog[open] .dialog-foot{padding-top:8px;padding-bottom:8px}
+}
+</style>
+</head><body>
 <script>
 (async function(){
  'use strict';
