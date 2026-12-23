@@ -19,7 +19,10 @@
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
   appSource=appSource.replace(original,forced);
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  markup=markup.replace('</head>','<style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}</style></head>');
+  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global122',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}</style></head>');
+  // Garantiza que el controlador cartográfico original esté registrado antes de crear el mapa.
+  const mapControlBootstrap='<script>(function(){function ensure(){if(!window.L||!window.L.map){setTimeout(ensure,120);return;}if(window.__geoMapV21Installed)return;var s=document.createElement("script");s.src="'+new URL('map-gps-v11-osm-longitud.js?v=3.6-global122',appBase).href+'";s.onload=function(){console.info("[GEOTRACIA GLOBAL] Controles cartográficos originales cargados.");};s.onerror=function(){console.error("[GEOTRACIA GLOBAL] No se pudo cargar el controlador cartográfico original.");};document.head.appendChild(s);}ensure();})();</scr'+'ipt>';
+  markup=markup.replace('</body>',mapControlBootstrap+'</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
   console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Caminos:',error);
