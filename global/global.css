@@ -9,3 +9,8 @@
 
 /* 1.0.6: listado de módulos alineado con la bandeja de proyectos */
 .module-list-panel{overflow:hidden}.module-list{padding:0 20px}.module-row{width:100%;min-height:76px;display:flex;align-items:center;gap:14px;padding:12px 10px;border:0;border-bottom:1px solid #edf0f3;background:#fff;text-align:left;color:var(--ink);transition:background .15s}.module-row:last-child{border-bottom:0}.module-row:hover{background:#f8fbfc}.module-row-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;background:#e5f3f2;color:#168f8e;font-size:19px;font-weight:700}.module-row-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.module-row-copy strong{font-size:13px;font-weight:700;color:#34485a}.module-row-copy small{font-size:11px;line-height:1.45;color:#8995a1}.module-row-arrow{flex:0 0 auto;color:#318ac1;font-size:19px;padding:0 8px}.module-row:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+
+/* Global 1.0.7 — marco de módulos operativos integrados */
+.global-module-frame-panel{overflow:hidden;padding:0!important}
+.global-module-frame{display:block;width:100%;height:calc(100vh - 270px);min-height:760px;border:0;background:#f4f6f8}
+@media(max-width:700px){.global-module-frame{height:calc(100vh - 240px);min-height:700px}}
