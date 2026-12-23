@@ -74,7 +74,7 @@ function applyGlobalEmbedFrame(){
    doc.body.style.setProperty('height','auto','important');
    doc.body.classList.add('geo-global-embed');doc.documentElement.classList.add('geo-global-embed-root');
    let style=doc.getElementById('geoGlobalEmbedEnforcer');
-   if(!style){style=doc.createElement('style');style.id='geoGlobalEmbedEnforcer';style.textContent='body.geo-global-embed .sidebar,body.geo-global-embed .topbar,body.geo-global-embed .main>footer,body.geo-global-embed .bottom-nav,body.geo-global-embed #overlay{display:none!important}body.geo-global-embed .main{margin-left:0!important;min-height:0!important}body.geo-global-embed #content{max-width:none!important;padding:0!important;margin:0!important}body.geo-global-embed #geoLeafletMap{width:100%!important;min-width:0!important;min-height:380px!important}body.geo-global-embed dialog#dialog{box-sizing:border-box!important;width:min(720px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:calc(100dvh - 28px)!important;margin:auto!important;overflow:hidden!important;padding:0!important}body.geo-global-embed dialog#dialog .dialog-body{max-height:calc(100dvh - 190px)!important;overflow:auto!important;overscroll-behavior:contain}body.geo-global-embed dialog#dialog .dialog-head,body.geo-global-embed dialog#dialog .dialog-foot{position:sticky;background:#fff;z-index:2}body.geo-global-embed dialog#dialog .dialog-head{top:0}body.geo-global-embed dialog#dialog .dialog-foot{bottom:0;flex-wrap:wrap}body.geo-global-embed dialog#dialog .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}body.geo-global-embed dialog#dialog input,body.geo-global-embed dialog#dialog select,body.geo-global-embed dialog#dialog textarea{max-width:100%;min-width:0} @media(max-width:640px){body.geo-global-embed dialog#dialog{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;border-radius:10px!important}body.geo-global-embed dialog#dialog .dialog-head{padding:13px 15px}body.geo-global-embed dialog#dialog .dialog-head h2{font-size:16px}body.geo-global-embed dialog#dialog .dialog-body{padding:14px 15px;max-height:calc(100dvh - 170px)!important}body.geo-global-embed dialog#dialog .dialog-foot{padding:10px 15px;gap:7px}body.geo-global-embed dialog#dialog .form-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px}body.geo-global-embed dialog#dialog .form-grid>.full{grid-column:1/-1}}';doc.head.appendChild(style)}
+   if(!style){style=doc.createElement('style');style.id='geoGlobalEmbedEnforcer';style.textContent='body.geo-global-embed .sidebar,body.geo-global-embed .topbar,body.geo-global-embed .main>footer,body.geo-global-embed .bottom-nav,body.geo-global-embed #overlay{display:none!important}body.geo-global-embed .main{margin-left:0!important;min-height:0!important}body.geo-global-embed #content{max-width:none!important;padding:0!important;margin:0!important}body.geo-global-embed #geoLeafletMap{width:100%!important;min-width:0!important;min-height:380px!important}body.geo-global-embed dialog#dialog{box-sizing:border-box!important;width:min(720px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:calc(100dvh - 24px)!important;margin:auto!important;overflow:hidden!important;padding:0!important}body.geo-global-embed dialog#dialog .dialog-body{max-height:none!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;padding:clamp(10px,1.5vh,16px) clamp(14px,2vw,22px)!important}body.geo-global-embed dialog#dialog #invPhotoPreview img{max-height:clamp(80px,13vh,125px)!important;object-fit:contain!important}body.geo-global-embed dialog#dialog .inventory-form-context{padding:9px!important;margin-bottom:9px!important}body.geo-global-embed dialog#dialog .form-grid{gap:9px 12px!important}body.geo-global-embed dialog#dialog .dialog-head,body.geo-global-embed dialog#dialog .dialog-foot{position:sticky;background:#fff;z-index:2}body.geo-global-embed dialog#dialog .dialog-head{top:0}body.geo-global-embed dialog#dialog .dialog-foot{bottom:0;flex-wrap:wrap}body.geo-global-embed dialog#dialog .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}body.geo-global-embed dialog#dialog input,body.geo-global-embed dialog#dialog select,body.geo-global-embed dialog#dialog textarea{max-width:100%;min-width:0} @media(max-width:640px){body.geo-global-embed dialog#dialog{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;border-radius:10px!important}body.geo-global-embed dialog#dialog .dialog-head{padding:13px 15px}body.geo-global-embed dialog#dialog .dialog-head h2{font-size:16px}body.geo-global-embed dialog#dialog .dialog-body{padding:10px 12px!important;max-height:none!important}body.geo-global-embed dialog#dialog .dialog-foot{padding:10px 15px;gap:7px}body.geo-global-embed dialog#dialog .form-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px}body.geo-global-embed dialog#dialog .form-grid>.full{grid-column:1/-1}}';doc.head.appendChild(style)}
    // El cierre del diálogo original se refuerza en fase capture para que el botón ×
    // funcione incluso cuando otros controladores del módulo interceptan el clic.
    if(!doc.documentElement.dataset.geoGlobalDialogCloseBound){
@@ -109,10 +109,20 @@ function applyGlobalEmbedFrame(){
      win.requestAnimationFrame(()=>win.requestAnimationFrame(refreshLeaflet));
     },90);
    };
+   const isInventoryFrame=/inventario-embed\.html/i.test(frame.getAttribute('src')||'');
    const fitFrame=()=>{
     try{
-     const h=Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight,doc.documentElement.offsetHeight,doc.body.offsetHeight);
-     if(h>0&&Math.abs(frame.getBoundingClientRect().height-(h+8))>2)frame.style.height=(h+8)+'px';
+     if(isInventoryFrame){
+      // En Inventario el iframe debe ocupar el espacio visible restante, no crecer
+      // hasta la altura total del documento: así el diálogo nativo queda centrado
+      // dentro de la pantalla y sus campos no quedan cortados bajo el pliegue.
+      const top=frame.getBoundingClientRect().top;
+      const available=Math.max(420,Math.min(820,window.innerHeight-top-18));
+      frame.style.height=Math.round(available)+'px';
+     }else{
+      const h=Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight,doc.documentElement.offsetHeight,doc.body.offsetHeight);
+      if(h>0&&Math.abs(frame.getBoundingClientRect().height-(h+8))>2)frame.style.height=(h+8)+'px';
+     }
      scheduleMapRefresh();
     }catch{}
    };
@@ -128,6 +138,7 @@ function applyGlobalEmbedFrame(){
     observer.observe(doc.body,{childList:true,subtree:true});
     frame._globalFrameFitObserver=observer;
     win.addEventListener('resize',scheduleMapRefresh);
+    if(isInventoryFrame){window.addEventListener('resize',scheduleFit);window.addEventListener('scroll',scheduleFit,{passive:true});}
     frame._globalFrameFit=scheduleFit;
     // Leaflet debe recibir el tamaño final del contenedor, no el tamaño provisional durante el montaje.
     const bindMapObserver=()=>{
