@@ -3,3 +3,6 @@
 
 /* Diagnóstico de acceso: siempre visible dentro de la tarjeta */
 .login-card{max-height:calc(100vh - 32px);overflow-y:auto}.message{display:block;min-height:22px;margin:10px 0 0;padding:0 4px;line-height:1.45;overflow-wrap:anywhere}.message.error-visible{background:#fff0f0;border:1px solid #efb4b4;border-radius:7px;color:#a52e2e;padding:11px 12px;font-weight:700;text-align:left}.login-view{overflow-y:auto}
+
+/* Fix 1.0.5: respetar el atributo HTML hidden en las vistas */
+[hidden]{display:none!important}
