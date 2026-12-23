@@ -1,14 +1,11 @@
-GEOTRACIA GLOBAL 1.3.1 — Ajuste de formulario de inventario vial
+GEOTRACIA GLOBAL — AJUSTE EXPLORADOR TERRITORIAL
 
-Archivos incluidos (solo archivos modificados de /global):
-- global.js
-- index.html
+Reemplazar únicamente:
+  /global/mapa-embed.html
 
-Corrección:
-- El iframe de Inventario vial ahora ocupa el espacio visible restante de la ventana, en lugar de crecer según la altura completa del documento.
-- El diálogo Agregar inventario queda limitado a la altura visible del iframe, centrado y con encabezado y acciones accesibles.
-- Se compactan espaciados y vista previa fotográfica para aprovechar la pantalla; si el contenido excede el espacio disponible, el desplazamiento queda dentro del cuerpo del formulario, no en toda la página.
-- Se conserva la funcionalidad original del módulo, sus formularios, mapa y datos.
+Resultado:
+- Mapa actual · OSM / MOP, Google Maps · Medir caminos, Centrar mapa y Mi ubicación quedan en una sola fila dentro de la tarjeta Explorador territorial.
+- Centrar mapa y Mi ubicación conservan sus atributos data-gmap originales y su funcionalidad.
+- No modifica /app ni los datos o funciones del módulo heredado.
 
-Instalación:
-Reemplazar únicamente /global/global.js y /global/index.html por los incluidos. No reemplazar ni modificar /app ni archivos de Supabase. Publicar y recargar con Ctrl+F5.
+Después de reemplazar el archivo, recargar Geotracia Global con Ctrl+F5.

@@ -1,16 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos</title><style id="geoGlobalMapLayout">
-.geo-map-provider-switch{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important;width:100%!important;box-sizing:border-box!important}
-.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto!important;white-space:nowrap!important}
-.geo-map-provider-switch>.geo-global-map-actions{display:flex!important;align-items:center!important;gap:8px!important;flex:0 0 auto!important;margin:0 0 0 auto!important;padding:0!important;white-space:nowrap!important}
-.geo-map-provider-switch>.geo-global-map-actions .btn{white-space:nowrap!important;flex:0 0 auto!important}
-body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}
-body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}
-body.geo-map-gps-view .geo-map-layout{align-items:start}
-body.geo-map-gps-view .geo-leaflet-map{min-height:480px}
-.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}
-@media(max-width:900px){.geo-map-provider-switch{flex-wrap:wrap!important}.geo-map-provider-switch>.geo-global-map-actions{margin-left:0!important}}
-</style></head><body>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos</title></head><body>
 <script>
 (async function(){
  'use strict';
@@ -30,15 +19,16 @@ body.geo-map-gps-view .geo-leaflet-map{min-height:480px}
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
   appSource=appSource.replace(original,forced);
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"></head>');
+  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}</style></head>');
   // El controlador V11 debe ejecutarse DESPUÉS de Leaflet pero ANTES de map-gps.js.
   // Así intercepta L.map cuando el módulo original crea geoLeafletMap y registra RVI/Buscar/OSM/km.
   const mapScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
   const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
   if(!mapScript||!v11Script)throw new Error('No se encontraron los scripts originales map-gps.js y map-gps-v11-osm-longitud.js.');
   markup=markup.replace(mapScript[0],'__GEOTRACIA_MAP_GPS_SCRIPT__').replace(v11Script[0],mapScript[0]).replace('__GEOTRACIA_MAP_GPS_SCRIPT__',v11Script[0]);
-  const relocateScript='<script id=\"geoGlobalRelocateMapActions\">'+"(function(){\n 'use strict';\n function relocate(){\n  var tabs=document.querySelector('.geo-map-provider-switch');\n  var actions=document.querySelector('.heading > .actions');\n  if(!tabs||!actions)return false;\n  actions.classList.add('geo-global-map-actions');\n  if(actions.parentElement!==tabs)tabs.appendChild(actions);\n  tabs.classList.add('geo-map-controls-row');\n  return true;\n }\n var observer=new MutationObserver(function(){relocate();});\n observer.observe(document.documentElement,{childList:true,subtree:true});\n if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',relocate);\n relocate();\n})();"+'</scr'+'ipt>';
-  markup=markup.replace('</body>',relocateScript+'</body>');
+  markup=markup.replace('</head>','<style id="geoGlobalExplorerToolbar">.geo-explorer-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;margin:0 0 12px;overflow-x:auto;padding:1px 0 3px}.geo-explorer-toolbar .geo-map-provider-switch,.geo-explorer-toolbar .actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:0}.geo-explorer-toolbar .geo-map-provider-button,.geo-explorer-toolbar .actions .btn{height:40px;min-height:40px;white-space:nowrap}.geo-explorer-toolbar .actions .btn{padding:0 14px}.geo-map-layout>.panel>.panel-head{display:block!important}.geo-map-layout>.panel>.panel-head h2{margin:0 0 4px}.geo-map-layout>.panel>.panel-head .sub{margin:0}</style></head>');
+  const moveExplorerControls="(function(){var tries=0;function move(){var panel=document.querySelector('.geo-map-layout > .panel');var head=panel&&panel.querySelector('.panel-head');var tabs=panel&&panel.querySelector('.geo-map-provider-switch');var actions=document.querySelector('.heading .actions');if(!panel||!head||!tabs||!actions){if(tries++<100)setTimeout(move,100);return;}var bar=panel.querySelector('.geo-explorer-toolbar');if(!bar){bar=document.createElement('div');bar.className='geo-explorer-toolbar';head.insertAdjacentElement('afterend',bar);}if(tabs.parentElement!==bar)bar.appendChild(tabs);if(actions.parentElement!==bar)bar.appendChild(actions);actions.style.display='flex';var headingActions=document.querySelector('.heading .actions');if(headingActions&&headingActions.parentElement!==bar&&headingActions.children.length===0)headingActions.remove();}var observer=new MutationObserver(move);observer.observe(document.documentElement,{childList:true,subtree:true});move();setTimeout(function(){observer.disconnect();move();},10000);})();";
+  markup=markup.replace('</body>','<script>'+moveExplorerControls+'</scr'+'ipt></body>');
   document.open();document.write(markup);document.close();
  }catch(error){
   console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Caminos:',error);
