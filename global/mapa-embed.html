@@ -25,30 +25,30 @@
   const mapScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
   const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
   if(!mapScript||!v11Script)throw new Error('No se encontraron los scripts originales map-gps.js y map-gps-v11-osm-longitud.js.');
-  markup=markup.replace(mapScript[0],'__GEOTRACIA_MAP_GPS_SCRIPT__').replace(v11Script[0],mapScript[0]).replace('__GEOTRACIA_MAP_GPS_SCRIPT__',v11Script[0]);
-  markup=markup.replace('
-<script id="geoGlobalMoveMapActions">
-(function(){
- 'use strict';
- function moveActions(){
-   var heading=document.querySelector('body.geo-map-gps-view .heading');
-   var actions=heading&&heading.querySelector(':scope > .actions');
-   var tabs=document.querySelector('body.geo-map-gps-view .geo-map-provider-switch');
-   if(!actions||!tabs)return false;
-   if(actions.parentElement!==tabs){
-     actions.classList.add('geo-map-primary-actions');
-     tabs.appendChild(actions);
-   }
-   return true;
- }
- var observer=new MutationObserver(function(){moveActions();});
- observer.observe(document.documentElement,{childList:true,subtree:true});
- document.addEventListener('click',function(){setTimeout(moveActions,0);},true);
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',moveActions);
- else moveActions();
-})();
-</script>
-</body>','</body>');
+  const moveActionsScript = [
+   "<script id=\"geoGlobalMoveMapActions\">",
+   "(function(){",
+   " \"use strict\";",
+   " function moveActions(){",
+   "   var heading=document.querySelector('body.geo-map-gps-view .heading');",
+   "   var actions=heading&&heading.querySelector(':scope > .actions');",
+   "   var tabs=document.querySelector('body.geo-map-gps-view .geo-map-provider-switch');",
+   "   if(!actions||!tabs)return false;",
+   "   if(actions.parentElement!==tabs){",
+   "     actions.classList.add('geo-map-primary-actions');",
+   "     tabs.appendChild(actions);",
+   "   }",
+   "   return true;",
+   " }",
+   " var observer=new MutationObserver(function(){moveActions();});",
+   " observer.observe(document.documentElement,{childList:true,subtree:true});",
+   " document.addEventListener('click',function(){setTimeout(moveActions,0);},true);",
+   " if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',moveActions);",
+   " else moveActions();",
+   "})();",
+   '</scr'+'ipt>'
+  ].join('\n');
+  markup=markup.replace(/<\/body>/i,moveActionsScript+'\n</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
   console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Caminos:',error);
