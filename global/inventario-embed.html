@@ -15,7 +15,7 @@
   const appScript=markup.match(/<script\s+src=["']app\.js[^"']*["']\s*><\/script>/i);
   if(!appScript)throw new Error('No se encontró la referencia original a app.js.');
   // Cargar una copia externa del app.js original ya adaptada; evita scripts inline bloqueados por CSP.
-  markup=markup.replace(appScript[0],'<script src="../global/inventario-app.js?v=1.0.7"><\/script>');
+  markup=markup.replace(appScript[0],'<script src="../global/inventario-app.js?v=1.0.8"><\/script>');
   markup=markup.replace('</head>',`<style id="geoGlobalInventoryEmbed">
    html,body{margin:0!important;min-height:100%!important;width:100%!important;background:#f4f7fa!important;overflow-x:hidden!important}
    body .sidebar,body .topbar,body .main>footer,body .bottom-nav,body #overlay{display:none!important}

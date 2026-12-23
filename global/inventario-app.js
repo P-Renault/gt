@@ -43,7 +43,7 @@ let geoLoadDiagnostics={stage:'sin iniciar',userId:'',email:'',membershipRows:nu
 let kmProjectId="", kmRoads=[], kmSegments=[], kmLoading=false, kmError="";
 let inspectionProjectId="", inspectionRoads=[], inspectionSegments=[], inspectionRows=[], inspectionLoading=false, inspectionError="", inspectionMapInstance=null, inspectionMapMarkers={}, selectedInspectionId="", inspectionRoadGeometries={};
 let inventoryProjectId=(new URLSearchParams(location.search).get("projectId")||""), inventoryRoads=[], inventorySegments=[], inventoryRows=[], inventoryLoading=false, inventoryError="", inventoryMapInstance=null, inventoryMapMarkers={}, selectedInventoryId="", inventoryPhotoFile=null, inventoryPhotoPreviewUrl="", inventoryRoadGeometries={};
-let inventorySelectedRoadId="", inventoryGpsPoint=null, inventoryGpsMarker=null, inventoryRoadLayers=[];
+let inventorySelectedRoadId=(new URLSearchParams(location.search).get("roadId")||""), inventoryGpsPoint=null, inventoryGpsMarker=null, inventoryRoadLayers=[];
 let incidentProjectId="", incidentRoads=[], incidentSegments=[], incidentRows=[], incidentLoading=false, incidentError="", incidentMapInstance=null, incidentMapMarkers={}, selectedIncidentId="", incidentPhotoFile=null, incidentPhotoPreviewUrl="", incidentRoadGeometries={};
 let maintenanceProjectId="", maintenanceRoads=[], maintenanceSegments=[], maintenanceRows=[], maintenanceLoading=false, maintenanceError="", maintenanceRoadGeometries={}, maintenanceMapInstance=null, maintenanceMapLayers=[];
 let formsProjectId="", formTemplates=[], formSubmissions=[], formsLoading=false, formsError="";
