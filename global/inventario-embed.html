@@ -1,82 +1,36 @@
 <!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Geotracia · Inventario vial</title>
-</head>
-<body>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Inventario vial</title></head><body>
 <script>
-(async function () {
-  'use strict';
-  const params = new URLSearchParams(location.search);
-  const projectId = params.get('projectId') || '';
-  const organizationId = params.get('organizationId') || '';
-  const appBase = new URL('../app/', location.href);
-
-  function fail(error) {
-    console.error('[GEOTRACIA GLOBAL INVENTARIO]', error);
-    const message = String(error && (error.message || error) || 'Error desconocido')
-      .replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    document.body.innerHTML = '<main style="font:15px system-ui;padding:28px;color:#263548;background:#f4f7fa;min-height:100vh;box-sizing:border-box"><h2>No se pudo iniciar Inventario vial</h2><p>' + message + '</p><p>La vista original no se ha sustituido por un dashboard alternativo. Revisa la consola para el detalle técnico.</p></main>';
-  }
-
-  try {
-    if (!projectId) throw new Error('Global no entregó el identificador del proyecto seleccionado.');
-
-    const pageResponse = await fetch(new URL('index.html', appBase), {
-      credentials: 'same-origin', cache: 'no-store'
-    });
-    if (!pageResponse.ok) throw new Error('No se pudo cargar app/index.html (HTTP ' + pageResponse.status + ').');
-    let markup = await pageResponse.text();
-    markup = markup.replace(/<head([^>]*)>/i, '<head$1><base href="' + appBase.href + '">');
-
-    const scriptMatch = markup.match(/<script\s+src=["']app\.js([^"']*)["']\s*><\/script>/i);
-    if (!scriptMatch) throw new Error('No se encontró la referencia a app.js en app/index.html.');
-    const appResponse = await fetch(new URL('app.js' + scriptMatch[1], appBase), {
-      credentials: 'same-origin', cache: 'no-store'
-    });
-    if (!appResponse.ok) throw new Error('No se pudo cargar app/app.js (HTTP ' + appResponse.status + ').');
-    let appSource = await appResponse.text();
-
-    // Fijar la vista original de Inventario vial sin alterar el resto de sus módulos.
-    const activePattern = /active\s*=\s*\(localStorage\.getItem\("geotracia\.inventory\.cameraPending"\)==="1"\s*\|\|\s*\(!navigator\.onLine&&localStorage\.getItem\("geotracia\.lastModule"\)==="inventario"\)\)\s*\?\s*"inventario"\s*:\s*"dashboard"/;
-    if (!activePattern.test(appSource)) throw new Error('La inicialización de app.js no coincide con la versión de producción esperada.');
-    appSource = appSource.replace(activePattern, 'active="inventario"');
-
-    const projectPattern = /let\s+inventoryProjectId\s*=\s*""/;
-    if (!projectPattern.test(appSource)) throw new Error('No se encontró inventoryProjectId en app.js.');
-    appSource = appSource.replace(projectPattern, 'let inventoryProjectId=' + JSON.stringify(projectId));
-
-    // En organizaciones con más de una membresía, respetar la organización del proyecto abierto en Global.
-    const membershipPattern = /const\s+membership\s*=\s*members\?\.\[0\]\s*;/;
-    if (!membershipPattern.test(appSource)) throw new Error('No se encontró el selector de membresía de la versión original.');
-    appSource = appSource.replace(
-      membershipPattern,
-      'const requestedOrganizationId=' + JSON.stringify(organizationId) + ';\n   const membership=(requestedOrganizationId?members?.find(m=>m.organization_id===requestedOrganizationId):null)||members?.[0];'
-    );
-
-    // La vista original depende del CSS, auth, Supabase, Leaflet y scripts originales del index.
-    // Se elimina solamente la navegación duplicada; no se reemplaza la interfaz ni su lógica.
-    markup = markup.replace('</head>', `<style id="geoGlobalInventoryEmbed">
-      html,body{margin:0!important;min-height:100%!important;width:100%!important;background:#f4f7fa!important;overflow-x:hidden!important}
-      body .sidebar,body .topbar,body .main>footer,body .bottom-nav,body #overlay{display:none!important}
-      body .main{display:block!important;margin:0!important;min-height:100vh!important;width:100%!important}
-      body #content{display:block!important;max-width:none!important;width:100%!important;padding:18px!important;margin:0!important;box-sizing:border-box!important}
-      body #content>.head:first-child{margin-top:0!important}
-      body .inventory-map{width:100%!important}
-      body:not(.geo-authenticated) .main{display:none!important}
-      #authGate.visible{display:block!important}
-    </style></head>`);
-
-    markup = markup.replace(scriptMatch[0], '<script>\n' + appSource + '\n</scr' + 'ipt>');
-    document.open();
-    document.write(markup);
-    document.close();
-  } catch (error) {
-    fail(error);
-  }
+(async function(){
+ 'use strict';
+ const params=new URLSearchParams(location.search);
+ const projectId=params.get('projectId')||'';
+ if(!projectId){document.body.innerHTML='<main style="font:16px system-ui;padding:24px">No se recibió el proyecto seleccionado desde Geotracia Global.</main>';return;}
+ const appBase=new URL('../app/',location.href);
+ try{
+  const response=await fetch(new URL('index.html',appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)throw new Error('No se pudo cargar app/index.html (HTTP '+response.status+').');
+  let markup=await response.text();
+  markup=markup.replace(/<head([^>]*)>/i,'<head$1><base href="'+appBase.href+'">');
+  const appScript=markup.match(/<script\s+src=["']app\.js[^"']*["']\s*><\/script>/i);
+  if(!appScript)throw new Error('No se encontró la referencia original a app.js.');
+  // Cargar una copia externa del app.js original ya adaptada; evita scripts inline bloqueados por CSP.
+  markup=markup.replace(appScript[0],'<script src="../global/inventario-app.js?v=1.0.7"><\/script>');
+  markup=markup.replace('</head>',`<style id="geoGlobalInventoryEmbed">
+   html,body{margin:0!important;min-height:100%!important;width:100%!important;background:#f4f7fa!important;overflow-x:hidden!important}
+   body .sidebar,body .topbar,body .main>footer,body .bottom-nav,body #overlay{display:none!important}
+   body .main{display:block!important;margin:0!important;min-height:100vh!important;width:100%!important}
+   body #content{display:block!important;max-width:none!important;width:100%!important;padding:18px!important;margin:0!important;box-sizing:border-box!important}
+   body .heading:first-child{margin-top:0!important}
+   body .inventory-map{width:100%!important}
+   body:not(.geo-authenticated) .main{display:none!important}
+   #authGate.visible{display:block!important}
+  </style></head>`);
+  document.open();document.write(markup);document.close();
+ }catch(error){
+  console.error('[GEOTRACIA GLOBAL INVENTARIO]',error);
+  const msg=String(error.message||error).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  document.body.innerHTML='<main style="font:16px system-ui;padding:24px;color:#263548"><h2>No se pudo cargar Inventario vial</h2><p>'+msg+'</p></main>';
+ }
 })();
-</script>
-</body>
-</html>
+</script></body></html>
