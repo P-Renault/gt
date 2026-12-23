@@ -1,34 +1,63 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Inventario vial</title></head><body>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geotracia · Inventario vial</title>
+</head>
+<body>
 <script>
-(async function(){
- 'use strict';
- const appBase=new URL('../app/',location.href);
- try{
-  const response=await fetch(new URL('index.html',appBase),{credentials:'same-origin',cache:'no-store'});
-  if(!response.ok)throw new Error('No se pudo cargar Geotracia original ('+response.status+').');
-  let markup=await response.text();
-  markup=markup.replace(/<head([^>]*)>/i,'<head$1><base href="'+appBase.href+'">');
-  const appScript=markup.match(/<script\s+src=["']app\.js([^"']*)["']\s*><\/script>/i);
-  if(!appScript)throw new Error('No se encontró app.js en el HTML original.');
-  const appResponse=await fetch(new URL('app.js'+appScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
-  if(!appResponse.ok)throw new Error('No se pudo cargar app.js ('+appResponse.status+').');
-  let appSource=await appResponse.text();
-  const original='active=(localStorage.getItem("geotracia.inventory.cameraPending")==="1"||(!navigator.onLine&&localStorage.getItem("geotracia.lastModule")==="inventario"))?"inventario":"dashboard"';
-  const forced='active="inventario"';
-  if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
-  appSource=appSource.replace(original,forced);
-  const inventoryProjectOriginal='let inventoryProjectId=""';
-  const inventoryProjectForced='let inventoryProjectId=(new URLSearchParams(location.search).get("projectId")||"")';
-  if(!appSource.includes(inventoryProjectOriginal))throw new Error('No se encontró el estado de proyecto del inventario en app.js.');
-  appSource=appSource.replace(inventoryProjectOriginal,inventoryProjectForced);
-  markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  // Inventario usa sus hojas de estilo, formularios, GPS, cámara y lógica originales de app.js.
-  markup=markup.replace('</body>','</body>');
-  document.open();document.write(markup);document.close();
- }catch(error){
-  console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Inventario vial:',error);
-  document.body.innerHTML='<main style="font:16px system-ui;padding:24px;color:#263548"><h2>No se pudo cargar Inventario vial</h2><p>'+String(error.message||error).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</p></main>';
- }
+(async function () {
+  'use strict';
+  const params = new URLSearchParams(location.search);
+  const projectId = params.get('projectId') || '';
+  const appBase = new URL('../app/', location.href);
+
+  function showError(error) {
+    console.error('[GEOTRACIA GLOBAL INVENTARIO]', error);
+    document.body.innerHTML = '<main style="font:15px system-ui;padding:24px;color:#263548"><h2>No se pudo cargar Inventario vial</h2><p>' +
+      String(error && (error.message || error) || 'Error desconocido').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) +
+      '</p><p>Revisa la consola del navegador para ver el detalle técnico.</p></main>';
+  }
+
+  try {
+    if (!projectId) throw new Error('Global no entregó el identificador del proyecto seleccionado.');
+    const pageResponse = await fetch(new URL('index.html', appBase), { credentials: 'same-origin', cache: 'no-store' });
+    if (!pageResponse.ok) throw new Error('No se pudo cargar Geotracia original (' + pageResponse.status + ').');
+    let markup = await pageResponse.text();
+    markup = markup.replace(/<head([^>]*)>/i, '<head$1><base href="' + appBase.href + '">');
+
+    const scriptMatch = markup.match(/<script\s+src=["']app\.js([^"']*)["']\s*><\/script>/i);
+    if (!scriptMatch) throw new Error('No se encontró la referencia a app.js en Geotracia original.');
+    const appResponse = await fetch(new URL('app.js' + scriptMatch[1], appBase), { credentials: 'same-origin', cache: 'no-store' });
+    if (!appResponse.ok) throw new Error('No se pudo cargar app.js (' + appResponse.status + ').');
+    let appSource = await appResponse.text();
+
+    const activePattern = /active=\(localStorage\.getItem\("geotracia\.inventory\.cameraPending"\)==="1"\|\|\(!navigator\.onLine&&localStorage\.getItem\("geotracia\.lastModule"\)==="inventario"\)\)\?"inventario":"dashboard"/;
+    if (!activePattern.test(appSource)) throw new Error('La inicialización del módulo cambió; se cancela la integración para evitar abrir una vista incorrecta.');
+    appSource = appSource.replace(activePattern, 'active="inventario"');
+
+    const projectPattern = /let inventoryProjectId=""/;
+    if (!projectPattern.test(appSource)) throw new Error('No se encontró el estado del proyecto de Inventario vial en app.js.');
+    appSource = appSource.replace(projectPattern, 'let inventoryProjectId=' + JSON.stringify(projectId));
+
+    // Oculta únicamente el marco de navegación original; conserva íntegra la vista, los formularios y la lógica de Inventario.
+    markup = markup.replace('</head>', `<style id="geoGlobalInventoryEmbed">
+      html,body{margin:0!important;min-height:100%!important;background:#f4f6f8!important}
+      body .sidebar,body .topbar,body .main>footer,body .bottom-nav,body #overlay{display:none!important}
+      body .main{margin-left:0!important;min-height:0!important;width:100%!important}
+      body #content{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}
+      body #content>.head:first-child{margin-top:0!important}
+      body .inventory-map{width:100%!important}
+    </style></head>`);
+    markup = markup.replace(scriptMatch[0], '<script>\n' + appSource + '\n</scr' + 'ipt>');
+    document.open();
+    document.write(markup);
+    document.close();
+  } catch (error) {
+    showError(error);
+  }
 })();
-</script></body></html>
+</script>
+</body>
+</html>
