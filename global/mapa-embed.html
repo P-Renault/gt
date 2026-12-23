@@ -37,7 +37,7 @@
    '(function(){',
    " 'use strict';",
    ' function relocate(){',
-   "  var panel=document.querySelector('.geo-map-layout > section.panel');",
+   "  var map=document.getElementById('geoLeafletMap');\n  var panel=map&&map.closest('.geo-map-layout > .panel');",
    "  var row=panel&&panel.querySelector('.geo-map-provider-switch');",
    "  var headingActions=document.querySelector('.heading > .actions');",
    "  var center=headingActions&&headingActions.querySelector('button[data-gmap=\"center\"]');",
@@ -52,14 +52,14 @@
    '  return center.parentElement===row&&locate.parentElement===row;',
    ' }',
    ' var tries=0;',
-   ' var timer=setInterval(function(){tries++;if(relocate()||tries>=1200)clearInterval(timer);},100);',
+   ' var timer=setInterval(function(){tries++;if(relocate()||tries>=300)clearInterval(timer);},100);',
    ' var observer=new MutationObserver(function(){relocate();});',
    ' observer.observe(document.documentElement,{childList:true,subtree:true});',
    ' if(document.readyState===\"loading\")document.addEventListener(\"DOMContentLoaded\",relocate,{once:true});else relocate();',
    ' window.addEventListener(\"load\",relocate,{once:true});',
    '})();',
    '</scr'+'ipt>'
-  ].join('\\n');
+  ].join('\n');
   markup=markup.replace('</body>',moveActionsScript+'\n</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
