@@ -19,7 +19,7 @@
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
   appSource=appSource.replace(original,forced);
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">
+  markup=markup.replace('</head>',`<link rel="stylesheet" href="${new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href}"><style id="geoGlobalMapLayout">
 body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}
 body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}
 body.geo-map-gps-view .geo-map-layout{align-items:start}
@@ -31,7 +31,7 @@ body.geo-map-gps-view .geo-leaflet-map{min-height:480px}
 .geo-map-provider-switch .geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .geo-map-primary-actions [data-gmap="locate"]{flex:0 0 auto!important;white-space:nowrap!important}
 .geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}
 @media(max-width:900px){.geo-map-provider-switch,.geo-map-provider-switch.geo-map-controls-row{flex-wrap:wrap!important}.geo-map-provider-switch .geo-map-primary-actions{flex-wrap:wrap!important}}
-</style></head>');
+</style></head>`);
   // El controlador V11 debe ejecutarse DESPUÉS de Leaflet pero ANTES de map-gps.js.
   // Así intercepta L.map cuando el módulo original crea geoLeafletMap y registra RVI/Buscar/OSM/km.
   const mapScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
@@ -63,7 +63,7 @@ body.geo-map-gps-view .geo-leaflet-map{min-height:480px}
    " schedule();",
    "})();",
    '</scr'+'ipt>'
-  ].join('\\n');
+  ].join('\n');
   markup=markup.replace(/<\/body>/i,moveActionsScript+'\n</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
