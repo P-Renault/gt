@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Inventario vial</title></head><body>
+<script>
+(async function(){
+ 'use strict';
+ const appBase=new URL('../app/',location.href);
+ try{
+  const response=await fetch(new URL('index.html',appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)throw new Error('No se pudo cargar Geotracia original ('+response.status+').');
+  let markup=await response.text();
+  markup=markup.replace(/<head([^>]*)>/i,'<head$1><base href="'+appBase.href+'">');
+  const appScript=markup.match(/<script\s+src=["']app\.js([^"']*)["']\s*><\/script>/i);
+  if(!appScript)throw new Error('No se encontró app.js en el HTML original.');
+  const appResponse=await fetch(new URL('app.js'+appScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!appResponse.ok)throw new Error('No se pudo cargar app.js ('+appResponse.status+').');
+  let appSource=await appResponse.text();
+  const original='active=(localStorage.getItem("geotracia.inventory.cameraPending")==="1"||(!navigator.onLine&&localStorage.getItem("geotracia.lastModule")==="inventario"))?"inventario":"dashboard"';
+  const forced='active="inventario"';
+  if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
+  appSource=appSource.replace(original,forced);
+  const inventoryProjectOriginal='let inventoryProjectId=""';
+  const inventoryProjectForced='let inventoryProjectId=(new URLSearchParams(location.search).get("projectId")||"")';
+  if(!appSource.includes(inventoryProjectOriginal))throw new Error('No se encontró el estado de proyecto del inventario en app.js.');
+  appSource=appSource.replace(inventoryProjectOriginal,inventoryProjectForced);
+  markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
+  // Inventario usa sus hojas de estilo, formularios, GPS, cámara y lógica originales de app.js.
+  markup=markup.replace('</body>','</body>');
+  document.open();document.write(markup);document.close();
+ }catch(error){
+  console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Inventario vial:',error);
+  document.body.innerHTML='<main style="font:16px system-ui;padding:24px;color:#263548"><h2>No se pudo cargar Inventario vial</h2><p>'+String(error.message||error).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</p></main>';
+ }
+})();
+</script></body></html>
