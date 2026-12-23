@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172033">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Geotracia Global | Gestión de conservación vial</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="global.css?v=1.0.0">
+</head>
+<body>
+  <section id="loginView" class="login-view">
+    <div class="login-backdrop"></div>
+    <div class="login-card">
+      <img class="login-logo" src="../app/geotracia-logo.png" alt="Geotracia">
+      <span class="eyebrow">PLATAFORMA DE GESTIÓN VIAL</span>
+      <h1>Geotracia <span>Global</span></h1>
+      <p class="login-intro">Ingresa a tu espacio de proyectos y conservación vial.</p>
+      <form id="loginForm">
+        <label for="email">Correo electrónico</label>
+        <input id="email" type="email" autocomplete="username" required placeholder="nombre@organizacion.cl">
+        <label for="password">Contraseña</label>
+        <input id="password" type="password" autocomplete="current-password" required placeholder="Tu contraseña">
+        <button class="button primary full" id="loginButton" type="submit">Ingresar <span>→</span></button>
+        <button class="text-button" id="forgotButton" type="button">Recuperar contraseña</button>
+        <p id="loginMessage" class="message" role="alert"></p>
+      </form>
+      <div class="login-foot">Acceso seguro · Geotracia Global</div>
+    </div>
+  </section>
+
+  <div id="appView" class="app-view" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><img src="../app/geotracia-logo.png" alt="Geotracia"><span>GLOBAL<small>GESTIÓN VIAL</small></span></div>
+      <div class="sidebar-context"><small>ESPACIO DE TRABAJO</small><strong id="sidebarOrg">Organización</strong></div>
+      <nav id="sideNav" class="side-nav"></nav>
+      <div class="sidebar-bottom"><span class="online-dot"></span><span>Plataforma conectada</span></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <button id="menuButton" class="icon-button mobile-menu" aria-label="Abrir menú">☰</button>
+        <div class="breadcrumb" id="breadcrumb">Geotracia Global <span>/</span> Proyectos</div>
+        <div class="top-actions"><span class="user-label" id="userLabel"></span><button class="button outline" id="logoutButton">Cerrar sesión</button></div>
+      </header>
+      <main id="mainContent" class="main-content"></main>
+      <footer class="app-footer">GEOTRACIA GLOBAL <span>Gestión de conservación vial</span></footer>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="modalRoot"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../app/supabase-config.js"></script>
+  <script src="global.js?v=1.0.0"></script>
+</body>
+</html>
