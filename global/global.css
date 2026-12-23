@@ -35,3 +35,14 @@
 #modalRoot .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #modalRoot input,#modalRoot select,#modalRoot textarea{min-width:0;max-width:100%}
 @media(max-width:640px){#modalRoot .modal-backdrop{padding:8px;align-items:center}#modalRoot .modal{width:100%;max-height:calc(100dvh - 16px);border-radius:10px}#modalRoot .modal-header{padding:14px 16px}#modalRoot .modal-content{padding:15px 16px}#modalRoot .modal-footer{padding:11px 16px;flex-wrap:wrap}#modalRoot .form-grid{grid-template-columns:minmax(0,1fr)}#modalRoot .form-grid .full{grid-column:1/-1}}
+
+/* Global Caminos: barra de proyecto y navegación en una sola fila */
+.caminos-project-toolbar{display:flex;align-items:stretch;gap:16px;width:100%;margin:0 0 14px}
+.caminos-project-card{flex:1 1 auto;min-width:0;padding:15px 18px;border:1px solid #bfe3df;background:#e8f7f5;border-radius:8px;box-shadow:none}
+.caminos-project-label{font-size:9px;font-weight:800;letter-spacing:1.35px;color:#168e89;margin-bottom:5px}
+.caminos-project-name{font-size:15px;font-weight:800;color:#26394a;line-height:1.35}
+.caminos-project-code{font-size:11px;color:#657989;margin-top:3px}
+.caminos-project-actions{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end}
+.caminos-project-actions .button{white-space:nowrap;min-height:42px;padding:10px 17px}
+@media(max-width:620px){.caminos-project-toolbar{gap:8px}.caminos-project-card{padding:11px 12px}.caminos-project-name{font-size:13px}.caminos-project-actions .button{padding:8px 10px;font-size:11px;min-height:38px}}
+@media(max-width:420px){.caminos-project-toolbar{align-items:stretch}.caminos-project-actions .button{white-space:normal;max-width:112px;text-align:center}}
