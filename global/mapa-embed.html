@@ -1,5 +1,16 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos</title></head><body>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos</title><style id="geoGlobalMapLayout">
+.geo-map-provider-switch{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important;width:100%!important;box-sizing:border-box!important}
+.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto!important;white-space:nowrap!important}
+.geo-map-provider-switch>.geo-global-map-actions{display:flex!important;align-items:center!important;gap:8px!important;flex:0 0 auto!important;margin:0 0 0 auto!important;padding:0!important;white-space:nowrap!important}
+.geo-map-provider-switch>.geo-global-map-actions .btn{white-space:nowrap!important;flex:0 0 auto!important}
+body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}
+body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}
+body.geo-map-gps-view .geo-map-layout{align-items:start}
+body.geo-map-gps-view .geo-leaflet-map{min-height:480px}
+.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}
+@media(max-width:900px){.geo-map-provider-switch{flex-wrap:wrap!important}.geo-map-provider-switch>.geo-global-map-actions{margin-left:0!important}}
+</style></head><body>
 <script>
 (async function(){
  'use strict';
@@ -19,52 +30,15 @@
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
   appSource=appSource.replace(original,forced);
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  markup=markup.replace('</head>',`<link rel="stylesheet" href="${new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href}"><style id="geoGlobalMapLayout">
-body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}
-body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}
-body.geo-map-gps-view .geo-map-layout{align-items:start}
-body.geo-map-gps-view .geo-leaflet-map{min-height:480px}
-.geo-map-provider-switch{display:flex!important;align-items:center;gap:10px;flex-wrap:nowrap;width:100%;box-sizing:border-box;padding:12px 0 14px}
-.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto;white-space:nowrap}
-.geo-map-provider-switch.geo-map-controls-row{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:nowrap!important;width:100%!important;box-sizing:border-box!important}
-.geo-map-provider-switch .geo-map-primary-actions{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;padding:0!important;flex:0 0 auto!important}
-.geo-map-provider-switch .geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .geo-map-primary-actions [data-gmap="locate"]{flex:0 0 auto!important;white-space:nowrap!important}
-.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}
-@media(max-width:900px){.geo-map-provider-switch,.geo-map-provider-switch.geo-map-controls-row{flex-wrap:wrap!important}.geo-map-provider-switch .geo-map-primary-actions{flex-wrap:wrap!important}}
-</style></head>`);
+  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"></head>');
   // El controlador V11 debe ejecutarse DESPUÉS de Leaflet pero ANTES de map-gps.js.
   // Así intercepta L.map cuando el módulo original crea geoLeafletMap y registra RVI/Buscar/OSM/km.
   const mapScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
   const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
   if(!mapScript||!v11Script)throw new Error('No se encontraron los scripts originales map-gps.js y map-gps-v11-osm-longitud.js.');
-  const moveActionsScript = [
-   "<script id=\"geoGlobalMoveMapActions\">",
-   "(function(){",
-   " 'use strict';",
-   " var observer=null;",
-   " function moveActions(){",
-   "  var current=document.querySelector('[data-geo-map-provider=\"current\"]');",
-   "  var tabs=current&&current.parentElement;",
-   "  var heading=document.querySelector('.heading');",
-   "  var actions=heading&&heading.querySelector(':scope > .actions');",
-   "  if(!tabs||!actions)return false;",
-   "  var center=actions.querySelector('[data-gmap=\"center\"]');",
-   "  var locate=actions.querySelector('[data-gmap=\"locate\"]');",
-   "  if(!center||!locate)return false;",
-   "  if(actions.parentElement!==tabs)tabs.appendChild(actions);",
-   "  tabs.classList.add('geo-map-controls-row');",
-   "  actions.classList.add('geo-map-primary-actions');",
-   "  return true;",
-   " }",
-   " function schedule(){if(moveActions()&&observer){observer.disconnect();observer=null;}}",
-   " observer=new MutationObserver(schedule);",
-   " observer.observe(document.documentElement,{childList:true,subtree:true});",
-   " if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule);",
-   " schedule();",
-   "})();",
-   '</scr'+'ipt>'
-  ].join('\n');
-  markup=markup.replace(/<\/body>/i,moveActionsScript+'\n</body>');
+  markup=markup.replace(mapScript[0],'__GEOTRACIA_MAP_GPS_SCRIPT__').replace(v11Script[0],mapScript[0]).replace('__GEOTRACIA_MAP_GPS_SCRIPT__',v11Script[0]);
+  const relocateScript='<script id=\"geoGlobalRelocateMapActions\">'+"(function(){\n 'use strict';\n function relocate(){\n  var tabs=document.querySelector('.geo-map-provider-switch');\n  var actions=document.querySelector('.heading > .actions');\n  if(!tabs||!actions)return false;\n  actions.classList.add('geo-global-map-actions');\n  if(actions.parentElement!==tabs)tabs.appendChild(actions);\n  tabs.classList.add('geo-map-controls-row');\n  return true;\n }\n var observer=new MutationObserver(function(){relocate();});\n observer.observe(document.documentElement,{childList:true,subtree:true});\n if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',relocate);\n relocate();\n})();"+'</scr'+'ipt>';
+  markup=markup.replace('</body>',relocateScript+'</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
   console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Caminos:',error);
