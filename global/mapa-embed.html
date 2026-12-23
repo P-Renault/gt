@@ -19,35 +19,39 @@
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
   appSource=appSource.replace(original,forced);
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-map-provider-switch{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:12px 0 14px}.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto}.geo-map-controls-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;box-sizing:border-box!important}.geo-map-controls-row .geo-map-inline-action{flex:0 0 auto!important;white-space:nowrap!important}.geo-map-controls-row .geo-map-primary-actions{margin-left:auto!important}.geo-map-provider-switch .actions.geo-map-primary-actions{display:flex!important;align-items:center;gap:10px;margin-left:auto!important;padding:0!important;flex:0 0 auto}.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="locate"]{white-space:nowrap}@media(max-width:680px){.geo-map-provider-switch .actions.geo-map-primary-actions{width:100%;margin-left:0!important;justify-content:flex-end}}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}</style></head>');
-  markup=markup.replace('</head>','<style id="geoGlobalExplorerToolbarV9">.geo-map-controls-row{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important;width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;padding:10px 0 12px!important;margin:0!important}.geo-map-controls-row .geo-map-provider-button,.geo-map-controls-row .geo-map-inline-action{flex:0 0 auto!important;white-space:nowrap!important;min-height:40px!important;height:40px!important}.geo-map-controls-row .geo-map-inline-action{padding:0 14px!important}.geo-map-controls-row .geo-map-locate-action{margin-left:0!important}@media(max-width:680px){.geo-map-controls-row{gap:6px!important}.geo-map-controls-row .geo-map-provider-button,.geo-map-controls-row .geo-map-inline-action{font-size:11px!important;padding-left:9px!important;padding-right:9px!important}}</style></head>');
+  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-map-provider-switch{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:12px 0 14px}.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto}.geo-map-controls-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;box-sizing:border-box!important}.geo-map-controls-row .geo-map-inline-action{flex:0 0 auto!important;white-space:nowrap!important}.geo-map-controls-row .geo-map-primary-actions{margin-left:auto!important}.geo-map-provider-switch .actions.geo-map-primary-actions{display:flex!important;align-items:center;gap:10px;margin-left:auto!important;padding:0!important;flex:0 0 auto}.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="locate"]{white-space:nowrap}@media(max-width:680px){.geo-map-provider-switch .actions.geo-map-primary-actions{width:100%;margin-left:0!important;justify-content:flex-end}}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important}.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-height:40px!important;height:40px!important;white-space:nowrap!important;margin:0!important}.geo-map-controls-row>.geo-map-inline-action{padding:9px 13px!important}</style></head>');
   // El controlador V11 debe ejecutarse DESPUÉS de Leaflet pero ANTES de map-gps.js.
   // Así intercepta L.map cuando el módulo original crea geoLeafletMap y registra RVI/Buscar/OSM/km.
   const mapScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
   const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
   if(!mapScript||!v11Script)throw new Error('No se encontraron los scripts originales map-gps.js y map-gps-v11-osm-longitud.js.');
-  const moveActionsScriptV9 = [
-   '<script id="geoGlobalMoveMapActionsV9">',
+  const moveActionsScript = [
+   '<script id="geoGlobalMoveMapActionsV10">',
    '(function(){',
    " 'use strict';",
-   " function byText(re){return Array.from(document.querySelectorAll('button')).find(function(b){return re.test((b.textContent||'').replace(/\\s+/g,' ').trim());});}",
    ' function move(){',
-   "  var center=byText(/Centrar mapa/i), locate=byText(/Mi ubicación/i), current=byText(/Mapa actual/i), google=byText(/Google Maps/i);",
-   '  if(!center||!locate||!current||!google)return false;',
-   '  var row=current.parentElement; if(!row||row!==google.parentElement)return false;',
-   "  row.classList.add('geo-map-controls-row');",
-   "  [center,locate].forEach(function(button){button.classList.add('geo-map-inline-action');row.appendChild(button);});",
-   "  locate.classList.add('geo-map-locate-action');",
-   "  var oldActions=document.querySelector('.heading .actions'); if(oldActions&&!oldActions.querySelector('button'))oldActions.remove();",
+   "  var row=document.querySelector('.geo-map-provider-switch');",
+   "  var center=document.querySelector('button[data-gmap=\"center\"]');",
+   "  var locate=document.querySelector('button[data-gmap=\"locate\"]');",
+   "  var mapTab=document.querySelector('[data-geo-map-provider=\"current\"]');",
+   "  var googleTab=document.querySelector('[data-geo-map-provider=\"google\"]');",
+   '  if(!row||!center||!locate||!mapTab||!googleTab)return false;',
+   '  row.classList.add("geo-map-controls-row");',
+   '  [center,locate].forEach(function(button){button.classList.add("geo-map-inline-action");if(button.parentElement!==row)row.appendChild(button);});',
+   '  locate.classList.add("geo-map-locate-action");',
+   '  var oldActions=document.querySelector(".heading .actions");',
+   '  if(oldActions&&!oldActions.querySelector("button"))oldActions.remove();',
    '  return true;',
    ' }',
-   ' var count=0, timer=setInterval(function(){if(move()||++count>200)clearInterval(timer);},100);',
-   ' var observer=new MutationObserver(function(){move();}); observer.observe(document.documentElement,{childList:true,subtree:true});',
-   " document.addEventListener('DOMContentLoaded',move);",
+   ' var attempts=0;',
+   ' var timer=setInterval(function(){attempts++;if(move()||attempts>=300)clearInterval(timer);},100);',
+   ' var observer=new MutationObserver(function(){move();});observer.observe(document.documentElement,{childList:true,subtree:true});',
+   ' if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",move);',
+   ' move();',
    '})();',
    '</scr'+'ipt>'
   ].join('\n');
-  markup=markup.replace(/<\/body/i,moveActionsScriptV9+'\n</body>');
+  markup=markup.replace('</body>',moveActionsScript+'\n</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
   console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Caminos:',error);
