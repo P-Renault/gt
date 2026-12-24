@@ -42,7 +42,15 @@
   const mapScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
   const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
   if(!mapScript||!v11Script)throw new Error('No se encontraron los scripts originales map-gps.js y map-gps-v11-osm-longitud.js.');
-  markup=markup.replace(mapScript[0], '__GEO_MAP_GPS_SCRIPT__').replace(v11Script[0], v11Script[0]).replace('__GEO_MAP_GPS_SCRIPT__', v11Script[0]+'\n'+mapScript[0]);
+  const mapResponse=await fetch(new URL('map-gps.js'+mapScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!mapResponse.ok)throw new Error('No se pudo cargar map-gps.js ('+mapResponse.status+').');
+  let mapSource=await mapResponse.text();
+  const mapLayoutToken='<div class=\"geo-map-layout\">';
+  const globalRoadButton='<div class=\"geo-global-road-action-bar\"><button type=\"button\" id=\"geoGlobalAddRoadButton\" class=\"geo-map-add-road-action\" aria-label=\"Agregar camino\">＋ Agregar camino</button></div>'+mapLayoutToken;
+  if(!mapSource.includes(mapLayoutToken))throw new Error('No se encontró el contenedor del explorador territorial para insertar Agregar camino.');
+  mapSource=mapSource.replace(mapLayoutToken,globalRoadButton);
+  const mapInline='<script>\n'+mapSource+'\n</scr'+'ipt>';
+  markup=markup.replace(mapScript[0], '__GEO_MAP_GPS_SCRIPT__').replace(v11Script[0], v11Script[0]).replace('__GEO_MAP_GPS_SCRIPT__', v11Script[0]+'\n'+mapInline);
   const moveActionsScript = [
    '<style id="geoGlobalMapButtonsV15">',
    '.geo-global-road-action-bar{display:flex!important;justify-content:flex-end!important;align-items:center!important;width:100%!important;margin:0 0 12px!important;box-sizing:border-box!important}.geo-map-add-road-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-height:42px!important;height:42px!important;padding:10px 16px!important;border:1px solid #0f9f98!important;border-radius:10px!important;background:#0f9f98!important;color:#fff!important;font:inherit!important;font-weight:700!important;white-space:nowrap!important;cursor:pointer!important;box-sizing:border-box!important}',
@@ -50,35 +58,6 @@
    '.geo-map-add-road-action:hover{background:#0b8983!important;border-color:#0b8983!important}.geo-map-add-road-action:focus-visible{outline:3px solid rgba(15,159,152,.25)!important;outline-offset:2px!important}',
    '@media(max-width:680px){.heading>.actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}}',
    '</style>',
-   '<script id="geoGlobalAddRoadButtonV16">',
-   '(function(){',
-   " 'use strict';",
-   ' function install(){',
-   "  var layout=document.querySelector('.geo-map-layout');",
-   '  if(!layout||!layout.parentElement)return false;',
-   "  var bar=document.getElementById('geoGlobalRoadActionBar');",
-   '  if(!bar){bar=document.createElement("div");bar.id="geoGlobalRoadActionBar";bar.className="geo-global-road-action-bar";}',
-   "  var button=document.getElementById('geoGlobalAddRoadButton');",
-   '  if(!button){',
-   "   button=document.createElement('button');",
-   "   button.type='button';",
-   "   button.id='geoGlobalAddRoadButton';",
-   "   button.className='geo-map-add-road-action';",
-   "   button.textContent='＋ Agregar camino';",
-   "   button.setAttribute('aria-label','Agregar camino');",
-   "   button.addEventListener('click',function(){window.dispatchEvent(new CustomEvent('geotracia:rvi-add-road',{detail:{road:{}}}));});",
-   '  }',
-   '  if(button.parentElement!==bar)bar.appendChild(button);',
-   '  if(bar.parentElement!==layout.parentElement||bar.nextElementSibling!==layout){layout.parentElement.insertBefore(bar,layout);}',
-   '  return button.parentElement===bar&&bar.nextElementSibling===layout;',
-   ' }',
-   ' var tries=0;',
-   ' var timer=setInterval(function(){tries++;if(install()||tries>=1200)clearInterval(timer);},100);',
-   ' var observer=new MutationObserver(install);',
-   ' observer.observe(document.documentElement,{childList:true,subtree:true});',
-   ' if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();',
-   '})();',
-   '</scr'+'ipt>',
    '<style id="geoGlobalMapButtonsV14">',
    '.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;width:100%!important;overflow-x:auto!important;white-space:nowrap!important;box-sizing:border-box!important;padding:12px 0 14px!important}',
    '.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;height:40px!important;min-height:40px!important;margin:0!important;padding:9px 13px!important;white-space:nowrap!important;box-sizing:border-box!important}',
