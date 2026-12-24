@@ -44,9 +44,9 @@ ${field('Este fin','grEndEast',r?.attributes?.end_east??'','Coordenada este','nu
 <div class="full note">Las coordenadas Norte/Este y el número de ruta se guardan en los atributos del camino (JSONB), manteniendo la compatibilidad con la tabla roads. El trazado cartográfico se conserva en la sección siguiente.</div>
 `;
   roadsSource=roadsSource.slice(0,formStart)+adaptedFields+roadsSource.slice(formEnd);
-  const attrNeedle="const roadAttributes={...baseAttributes,institutional_road_role:";
+  const attrNeedle="const roadAttributes={...baseAttributes,";
   if(!roadsSource.includes(attrNeedle))throw new Error('No se encontró el punto de persistencia de atributos de roads.js.');
-  roadsSource=roadsSource.replace(attrNeedle,"const roadAttributes={...baseAttributes,route_number:$('#grRouteNumber').value.trim()||null,start_north:$('#grStartNorth').value===''?null:Number($('#grStartNorth').value),start_east:$('#grStartEast').value===''?null:Number($('#grStartEast').value),end_north:$('#grEndNorth').value===''?null:Number($('#grEndNorth').value),end_east:$('#grEndEast').value===''?null:Number($('#grEndEast').value),institutional_road_role:");
+  roadsSource=roadsSource.replace(attrNeedle,"const roadAttributes={...baseAttributes,route_number:$('#grRouteNumber').value.trim()||null,start_north:$('#grStartNorth').value===''?null:Number($('#grStartNorth').value),start_east:$('#grStartEast').value===''?null:Number($('#grStartEast').value),end_north:$('#grEndNorth').value===''?null:Number($('#grEndNorth').value),end_east:$('#grEndEast').value===''?null:Number($('#grEndEast').value),");
   const addListenerOld="window.addEventListener('geotracia:rvi-add-road',async event=>{try{await ensureRoadContext();const source=event.detail?.road;if(!source){toast('No se recibieron datos de la vía seleccionada.');return;}roadDialog(null,source);}catch(error){toast(errMsg(error));}});";
   const addListenerNew="window.addEventListener('geotracia:rvi-add-road',async event=>{try{await ensureRoadContext();const source=event.detail?.road;roadDialog(null,source&&Object.keys(source).length?source:null);}catch(error){toast(errMsg(error));}});";
   if(!roadsSource.includes(addListenerOld))throw new Error('No se encontró el evento heredado para abrir Agregar camino.');
