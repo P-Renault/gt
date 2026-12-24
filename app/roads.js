@@ -99,7 +99,7 @@ function roadCaptureRender(){
   else map.fitBounds(L.latLngBounds(ROAD_CAPTURE.points).pad(.15),{maxZoom:17});
  }
  const count=$('#grCaptureCount');if(count)count.textContent=`${ROAD_CAPTURE.points.length} puntos · ${roadCaptureLength().toLocaleString('es-CL',{maximumFractionDigits:1})} m`;
- const length=$('#grLength');if(length&&ROAD_CAPTURE.points.length>1)length.value=roadCaptureLength().toFixed(2);
+ const length=$('#grLength');if(length&&ROAD_CAPTURE.points.length>1)length.value=(roadCaptureLength()/1000).toFixed(3);
 }
 function roadCaptureSetCoordinateFields(lat,lng){
  const a=$('#grCaptureLat'),b=$('#grCaptureLng');
@@ -188,7 +188,7 @@ const t=String(src?.road_type||r?.road_type||'').toLowerCase();
 const typeGuess=/motorway|trunk|primary|secondary|tertiary|route|road/.test(t)?'Ruta':/residential|living_street|service/.test(t)?'Calle urbana':/track|path|unclassified|rural/.test(t)?'Camino rural':/forest/.test(t)?'Camino forestal':t?'Otro':'Sin especificar';
 const surf=String(src?.surface||r?.surface_type||'').toLowerCase();
 const surfaceGuess=/asphalt/.test(surf)?'Asfalto':/concrete/.test(surf)?'Hormigón':/gravel|fine_gravel|compacted/.test(surf)?'Ripio':/dirt|earth|ground|unpaved|mud|sand/.test(surf)?'Tierra':surf?'Otro':'Sin especificar';
-const len=src?.length_m!=null&&Number(src.length_m)>0?Number(src.length_m):(r?.length_m??'');
+const len=src?.length_m!=null&&Number(src.length_m)>0?Number(src.length_m)/1000:(r?.length_m!=null?Number(r.length_m)/1000:'');
 const geom=src?.geometry?JSON.stringify(src.geometry):'';
 dlg(r?'Editar camino':src?'Agregar camino al proyecto':'Nuevo camino',`<form id="geoRoadForm" class="form-grid">
 ${src?field('ID de registro de origen','grSourceId',sourceId,'','text','readonly'):''}
@@ -203,7 +203,7 @@ ${field('Norte inicio (latitud) *','grStartLat',r?.attributes?.start_north??'','
 ${field('Este inicio (longitud) *','grStartLng',r?.attributes?.start_east??'','Ej. -72.576825','number','required step="any" min="-180" max="180"')}
 ${field('Norte fin (latitud) *','grEndLat',r?.attributes?.end_north??'','Ej. -38.7260634','number','required step="any" min="-90" max="90"')}
 ${field('Este fin (longitud) *','grEndLng',r?.attributes?.end_east??'','Ej. -72.5753791','number','required step="any" min="-180" max="180"')}
-${field('Longitud geométrica (metros)','grLength',len,'Se calcula desde la geometría','number','min="0" step="0.01"')}
+${field('Longitud geométrica (km)','grLength',len,'Ej. 5,000 km · se calcula desde la geometría','number','min="0" step="0.001"')}
 <input type="hidden" id="grType" value="${esc(r?.road_type||'Ruta')}"><input type="hidden" id="grSurface" value="${esc(r?.surface_type||'Sin especificar')}"><input type="hidden" id="grNetworkType" value="${esc(r?.road_network_type||'Sin especificar')}">
 <section class="full" style="border:1px solid var(--border,#dbe3e8);border-radius:12px;padding:12px;background:var(--panel,#fff)">
 <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div><b>Captura de trazado vial</b><div class="sub" style="margin-top:3px">Marca puntos en el mapa, registra el recorrido con GPS o pega coordenadas.</div></div><strong id="grCaptureCount" style="font-size:12px">0 puntos · 0 m</strong></div>
@@ -251,7 +251,7 @@ if(operatorPoints){
   const startGap=roadCaptureDistance(operatorPoints[0],start),endGap=roadCaptureDistance(operatorPoints[operatorPoints.length-1],end);
   if(startGap>3||endGap>3)throw new Error(`El trazado debe coincidir con las coordenadas declaradas. Diferencia: inicio ${startGap.toFixed(1)} m, fin ${endGap.toFixed(1)} m. Usa “Fijar inicio” y “Fijar fin”.`);
   operatorPoints[0]=start;operatorPoints[operatorPoints.length-1]=end;
-  $('#grLength').value=roadCaptureLength(operatorPoints).toFixed(2);
+  $('#grLength').value=(roadCaptureLength(operatorPoints)/1000).toFixed(3);
  }catch(e){toast('Revisa coordenadas inicio/fin: '+e.message);return}
 }
 if(src){try{geometry=src.geometry;if(typeof geometry==='string')geometry=JSON.parse(geometry);if(geometry?.type==='Feature')geometry=geometry.geometry;
@@ -271,7 +271,7 @@ const existingRoad=S.editRoad?S.roads.find(x=>x.id===S.editRoad):null;
 const baseAttributes={...(existingRoad?.attributes||{}),...(src?.attributes||attributes||{})};
 const roadAttributes={...baseAttributes,route_number:$('#grRouteNumber').value.trim(),ruta_numero:$('#grRouteNumber').value.trim(),start_north:Number($('#grStartLat').value),start_east:Number($('#grStartLng').value),end_north:Number($('#grEndLat').value),end_east:Number($('#grEndLng').value),institutional_road_role:$('#grRoadRole').value.trim()||null,contracting_modality:$('#grContractMode').value,network_type:$('#grNetworkType').value,km_start:kmStart,km_end:kmEnd,...(operatorPoints?{operator_trace:{type:'LineString',coordinates:operatorPoints.map(([lat,lng])=>[lng,lat]),captured_at:new Date().toISOString(),capture_method:ROAD_CAPTURE.method,point_count:operatorPoints.length,start_coordinate:operatorPoints[0],end_coordinate:operatorPoints[operatorPoints.length-1]}}:{})};
 const institutional={road_role:$('#grRoadRole').value.trim()||null,contracting_modality:$('#grContractMode').value,road_network_type:$('#grNetworkType').value,intervention_start_km:kmStart,intervention_end_km:kmEnd};
-let payload={organization_id:S.org.id,project_id:S.projectId,code:$('#grCode').value.trim(),name:$('#grName').value.trim(),road_type:$('#grType').value,surface_type:$('#grSurface').value,length_m:$('#grLength').value===''?null:Number($('#grLength').value),attributes:roadAttributes,...institutional,...(geometry?{geom:geometry}:{})};
+let payload={organization_id:S.org.id,project_id:S.projectId,code:$('#grCode').value.trim(),name:$('#grName').value.trim(),road_type:$('#grType').value,surface_type:$('#grSurface').value,length_m:$('#grLength').value===''?null:Number($('#grLength').value)*1000,attributes:roadAttributes,...institutional,...(geometry?{geom:geometry}:{})};
 if(src){payload.data_source='osm';payload.source_id=sourceId;payload.geom=geometry;payload.attributes={...roadAttributes,source:'OSM / Geofabrik Chile',source_record_id:sourceId,source_geometry_type:src.geometry?.type||null};}
 let b=$('[data-road-action="save-road"]');if(b)b.disabled=true;try{let out;if(S.editRoad)out=await c.from('roads').update({code:payload.code,name:payload.name,road_type:payload.road_type,surface_type:payload.surface_type,length_m:payload.length_m,attributes:payload.attributes,road_role:payload.road_role,contracting_modality:payload.contracting_modality,road_network_type:payload.road_network_type,intervention_start_km:payload.intervention_start_km,intervention_end_km:payload.intervention_end_km,...(operatorPoints?{geom:payload.geom}:{}),updated_at:new Date().toISOString()}).eq('id',S.editRoad).eq('organization_id',S.org.id).eq('project_id',S.projectId);else{let {data,error}=await c.auth.getUser();if(error)throw error;out=await c.from('roads').insert({...payload,created_by:data.user.id})}if(out.error)throw out.error;roadCaptureStopGps();if(ROAD_CAPTURE.map){try{ROAD_CAPTURE.map.remove()}catch{}ROAD_CAPTURE.map=null;}$('#dialog').close();S.pendingRoadSource=null;toast(operatorPoints?'Camino guardado con trazado GPS/manual del operador.':S.editRoad?'Camino actualizado.':'Camino guardado en Supabase y asociado al proyecto.');if(window.__geotraciaRoadsActive)await load()}catch(e){toast(errMsg(e));if(b)b.disabled=false}}
 async function rebuildRoadGeometry(id){
