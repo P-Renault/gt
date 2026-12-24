@@ -58,7 +58,7 @@
   const roadButtonStyle='<style id="geoGlobalRoadButtonStyle">.geo-global-road-action-bar{display:flex;justify-content:flex-end;align-items:center;width:100%;margin:0 0 12px;box-sizing:border-box}.geo-map-add-road-action{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border:1px solid #0f9f98;border-radius:10px;background:#0f9f98;color:#fff;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer;box-sizing:border-box}.geo-map-add-road-action:hover{background:#0b8983;border-color:#0b8983}.geo-map-add-road-action:focus-visible{outline:3px solid rgba(15,159,152,.25);outline-offset:2px}</style>';
   markup=markup.replace('</head>',roadButtonStyle+'</head>');
   // El controlador roads.js ya está cargado antes que map-gps.js y escucha este evento.
-  const roadButtonHandler='<script id="geoGlobalRoadButtonHandler">document.addEventListener("click",function(event){if(event.target.closest("#geoGlobalAddRoadButton")){event.preventDefault();window.dispatchEvent(new CustomEvent("geotracia:rvi-add-road",{detail:{road:{}}}));}});</scr'+'ipt>';
+  const roadButtonHandler='<script id="geoGlobalRoadButtonHandler">document.addEventListener("click",function(event){var button=event.target.closest("#geoGlobalAddRoadButton");if(!button)return;event.preventDefault();button.disabled=true;button.textContent="Abriendo formulario…";Promise.resolve(window.__geoGlobalOpenNewRoad&&window.__geoGlobalOpenNewRoad()).finally(function(){button.disabled=false;button.textContent="＋ Agregar camino";});});</scr'+'ipt>';
   markup=markup.replace('</body>',roadButtonHandler+'</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
