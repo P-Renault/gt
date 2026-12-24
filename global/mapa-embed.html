@@ -43,52 +43,47 @@
   const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
   if(!mapScript||!v11Script)throw new Error('No se encontraron los scripts originales map-gps.js y map-gps-v11-osm-longitud.js.');
   markup=markup.replace(mapScript[0], '__GEO_MAP_GPS_SCRIPT__').replace(v11Script[0], v11Script[0]).replace('__GEO_MAP_GPS_SCRIPT__', v11Script[0]+'\n'+mapScript[0]);
-  const moveActionsScript = `
-  <style id="geoGlobalMapButtonsV16">
-    .geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;width:100%!important;overflow-x:auto!important;white-space:nowrap!important;box-sizing:border-box!important;padding:12px 0 14px!important;scrollbar-width:thin}
-    .geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action,.geo-map-controls-row>.geo-map-add-road-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;height:40px!important;min-height:40px!important;margin:0!important;padding:9px 13px!important;white-space:nowrap!important;box-sizing:border-box!important;font:inherit!important;border-radius:10px!important;cursor:pointer!important}
-    .geo-map-controls-row>.geo-map-inline-action{border:1px solid #d8e0e8!important;background:#fff!important;color:#26384a!important}
-    .geo-map-controls-row>.geo-map-locate-action,.geo-map-controls-row>.geo-map-add-road-action{border:1px solid #0f9f98!important;background:#0f9f98!important;color:#fff!important;font-weight:600!important}
-    .geo-map-controls-row>.geo-map-add-road-action:hover{background:#0b8983!important}
-    .heading>.actions:empty{display:none!important}
-    #dialog[open]{max-height:calc(100dvh - 24px)!important;overflow:hidden!important}#dialog[open] .dialog-body{min-height:0!important;overflow-y:auto!important}#dialog #grCaptureMap{height:clamp(150px,24vh,260px)!important}
-  </style>
-  <script id="geoGlobalMapActionsV16">
-  (function(){
-    'use strict';var observer=null,attempts=0,timer=null;
-    function install(){
-      var panel=document.querySelector('.geo-map-layout > .panel');
-      var row=panel&&panel.querySelector('.geo-map-provider-switch');
-      var headingActions=document.querySelector('.heading > .actions');
-      if(!panel||!row)return false;
-      row.classList.add('geo-map-controls-row');
-      var center=(headingActions&&headingActions.querySelector('button[data-gmap="center"]'))||row.querySelector('button[data-gmap="center"]');
-      var locate=(headingActions&&headingActions.querySelector('button[data-gmap="locate"]'))||row.querySelector('button[data-gmap="locate"]');
-      if(center){center.classList.add('geo-map-inline-action');row.appendChild(center)}
-      if(locate){locate.classList.add('geo-map-inline-action','geo-map-locate-action');row.appendChild(locate)}
-      var addRoad=document.getElementById('geoGlobalAddRoadButton');
-      if(!addRoad){
-        addRoad=document.createElement('button');addRoad.type='button';addRoad.id='geoGlobalAddRoadButton';
-        addRoad.className='geo-map-add-road-action';addRoad.textContent='＋ Agregar camino';
-        addRoad.setAttribute('aria-label','Agregar camino');
-        addRoad.addEventListener('click',function(){
-          if(typeof window.__geoGlobalOpenNewRoad==='function')window.__geoGlobalOpenNewRoad();
-          else window.dispatchEvent(new CustomEvent('geotracia:rvi-add-road',{detail:{road:null}}));
-        });
-      }
-      if(locate&&locate.parentElement===row){if(locate.nextElementSibling!==addRoad)row.insertBefore(addRoad,locate.nextElementSibling)}
-      else if(addRoad.parentElement!==row)row.appendChild(addRoad);
-      if(headingActions&&!headingActions.querySelector('button'))headingActions.remove();
-      return !!(center&&locate&&addRoad.parentElement===row);
-    }
-    function start(){if(install()){if(observer)observer.disconnect();if(timer)clearInterval(timer);return}
-      if(!observer){observer=new MutationObserver(function(){install()});observer.observe(document.documentElement,{childList:true,subtree:true})}
-      if(!timer)timer=setInterval(function(){attempts++;if(install()||attempts>=1200){clearInterval(timer);timer=null;if(observer){observer.disconnect();observer=null}}},100)
-    }
-    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-    window.addEventListener('load',start,{once:true});
-  })();
-  </scr`+'ipt>';
+  const moveActionsScript = [
+   '<style id="geoGlobalAddRoadButtonV16">',
+   '.heading>.actions{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important;max-width:100%;}',
+   '.heading>.actions>.geo-map-add-road-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;height:40px!important;min-height:40px!important;margin:0!important;padding:9px 13px!important;border:1px solid #0f9f98!important;border-radius:10px!important;background:#0f9f98!important;color:#fff!important;font:inherit!important;font-weight:600!important;white-space:nowrap!important;box-sizing:border-box!important;cursor:pointer!important;}',
+   '.heading>.actions>.geo-map-add-road-action:hover{background:#0b8983!important;border-color:#0b8983!important}',
+   '#dialog[open]{max-height:calc(100dvh - 24px)!important;overflow:hidden!important}#dialog[open] .dialog-body{min-height:0!important;overflow-y:auto!important}#dialog #grCaptureMap{height:clamp(150px,24vh,260px)!important}',
+   '</style>',
+   '<script id="geoGlobalAddRoadButtonV16">',
+   '(function(){',
+   " 'use strict';",
+   ' function install(){',
+   "  var actions=document.querySelector('.heading > .actions');",
+   "  var locate=actions&&actions.querySelector('button[data-gmap=\"locate\"]');",
+   '  if(!actions||!locate)return false;',
+   "  var button=document.getElementById('geoGlobalAddRoadButton');",
+   '  if(!button){',
+   "   button=document.createElement('button');",
+   "   button.type='button';",
+   "   button.id='geoGlobalAddRoadButton';",
+   "   button.className='geo-map-add-road-action';",
+   "   button.textContent='＋ Agregar camino';",
+   "   button.setAttribute('aria-label','Agregar camino');",
+   "   button.addEventListener('click',function(){",
+   "    if(typeof window.__geoGlobalOpenNewRoad==='function'){window.__geoGlobalOpenNewRoad();}",
+   "    else{window.dispatchEvent(new CustomEvent('geotracia:rvi-add-road',{detail:{road:null}}));}",
+   '   });',
+   '  }',
+   '  if(button.parentElement!==actions||locate.nextElementSibling!==button){',
+   '   actions.insertBefore(button,locate.nextElementSibling);',
+   '  }',
+   '  return button.parentElement===actions&&locate.nextElementSibling===button;',
+   ' }',
+   ' var attempts=0;',
+   ' var timer=setInterval(function(){attempts++;if(install()||attempts>=1200)clearInterval(timer);},100);',
+   ' var observer=new MutationObserver(function(){install();});',
+   ' observer.observe(document.documentElement,{childList:true,subtree:true});',
+   ' if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();',
+   ' window.addEventListener("load",install,{once:true});',
+   '})();',
+   '</scr'+'ipt>'
+  ].join('\n');
   markup=markup.replace('</body>',moveActionsScript+'\n</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
