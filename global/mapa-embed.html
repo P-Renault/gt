@@ -24,7 +24,40 @@
    appSource=appSource.replace('function show(){','function show(){if(new URLSearchParams(location.search).get("module")==="mapa")return;');
   }
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-map-provider-switch{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:12px 0 14px}.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto}.geo-map-controls-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;box-sizing:border-box!important}.geo-map-controls-row .geo-map-inline-action{flex:0 0 auto!important;white-space:nowrap!important}.geo-map-controls-row .geo-map-primary-actions{margin-left:auto!important}.geo-map-provider-switch .actions.geo-map-primary-actions{display:flex!important;align-items:center;gap:10px;margin-left:auto!important;padding:0!important;flex:0 0 auto}.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="locate"]{white-space:nowrap}@media(max-width:680px){.geo-map-provider-switch .actions.geo-map-primary-actions{width:100%;margin-left:0!important;justify-content:flex-end}}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important}.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-height:40px!important;height:40px!important;white-space:nowrap!important;margin:0!important}.geo-map-controls-row>.geo-map-inline-action{padding:9px 13px!important}.geo-map-controls-row{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:8px!important;align-items:center!important}.geo-map-controls-row>.geo-map-provider-button{flex:0 0 auto!important}.geo-map-controls-row>.geo-map-inline-action{flex:0 0 auto!important}</style></head>');
+  // Adaptar el formulario heredado de roads.js sin modificar /app en producción.
+  const roadsScript=markup.match(/<script\s+src=["']roads\.js([^"']*)["']\s*><\/script>/i);
+  if(!roadsScript)throw new Error('No se encontró roads.js para adaptar el formulario heredado.');
+  const roadsResponse=await fetch(new URL('roads.js'+roadsScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!roadsResponse.ok)throw new Error('No se pudo cargar roads.js ('+roadsResponse.status+').');
+  let roadsSource=await roadsResponse.text();
+  const formStart=roadsSource.indexOf("${src?field('ID de registro de origen'");
+  const formEnd=roadsSource.indexOf('<section class="full"',formStart);
+  if(formStart<0||formEnd<0)throw new Error('No se reconoció la estructura del formulario heredado; se cancela la integración.');
+  const adaptedFields = String.raw`\
+${src?field('ID de registro de origen','grSourceId',sourceId,'','text','readonly'):''}
+${field('Ruta N°','grRouteNumber',r?.attributes?.route_number||src?.attributes?.route_number||'','Ej. 1','text','maxlength="30"')}
+${field(src?'Código interno *':'Código *','grCode',suggestedCode,src?'Código del proyecto; sugerido desde la referencia o ID':'Ej. R-720','text','required maxlength="60"')}
+${field('Rol','grRoadRole',r?.road_role||r?.attributes?.institutional_road_role||src?.road_role||src?.attributes?.institutional_road_role||'','Ej. Ruta R-720','text','maxlength="120"')}
+${field('Nombre ruta *','grName',name,'Ej. Ruta Freire–Villarrica','text','required maxlength="180"')}
+<div><label class="field-label" for="grContractMode">Modalidad de contratación *</label><select class="field" id="grContractMode" required><option value="Precio unitario" ${((r?.contracting_modality||r?.attributes?.contracting_modality||src?.contracting_modality||src?.attributes?.contracting_modality||'Precio unitario')==='Precio unitario')?'selected':''}>Precio unitario</option><option value="Nivel de servicio" ${((r?.contracting_modality||r?.attributes?.contracting_modality||src?.contracting_modality||src?.attributes?.contracting_modality||'')==='Nivel de servicio')?'selected':''}>Nivel de servicio</option></select></div>
+${field('Km inicio','grKmStart',r?.intervention_start_km??r?.attributes?.km_start??src?.km_start??'','Ej. 0.000','number','min="0" step="0.001"')}
+${field('Norte inicio','grStartNorth',r?.attributes?.start_north??'','Coordenada norte','number','step="any"')}
+${field('Este inicio','grStartEast',r?.attributes?.start_east??'','Coordenada este','number','step="any"')}
+${field('Km fin','grKmEnd',r?.intervention_end_km??r?.attributes?.km_end??src?.km_end??'','Ej. 5.600','number','min="0" step="0.001"')}
+${field('Norte fin','grEndNorth',r?.attributes?.end_north??'','Coordenada norte','number','step="any"')}
+${field('Este fin','grEndEast',r?.attributes?.end_east??'','Coordenada este','number','step="any"')}
+<div class="full note">Las coordenadas Norte/Este y el número de ruta se guardan en los atributos del camino (JSONB), manteniendo la compatibilidad con la tabla roads. El trazado cartográfico se conserva en la sección siguiente.</div>
+`;
+  roadsSource=roadsSource.slice(0,formStart)+adaptedFields+roadsSource.slice(formEnd);
+  const attrNeedle="const roadAttributes={...baseAttributes,";
+  if(!roadsSource.includes(attrNeedle))throw new Error('No se encontró el punto de persistencia de atributos de roads.js.');
+  roadsSource=roadsSource.replace(attrNeedle,"const roadAttributes={...baseAttributes,route_number:$('#grRouteNumber').value.trim()||null,start_north:$('#grStartNorth').value===''?null:Number($('#grStartNorth').value),start_east:$('#grStartEast').value===''?null:Number($('#grStartEast').value),end_north:$('#grEndNorth').value===''?null:Number($('#grEndNorth').value),end_east:$('#grEndEast').value===''?null:Number($('#grEndEast').value),");
+  const addListenerOld="window.addEventListener('geotracia:rvi-add-road',async event=>{try{await ensureRoadContext();const source=event.detail?.road;if(!source){toast('No se recibieron datos de la vía seleccionada.');return;}roadDialog(null,source);}catch(error){toast(errMsg(error));}});";
+  const addListenerNew="window.addEventListener('geotracia:rvi-add-road',async event=>{try{await ensureRoadContext();const source=event.detail?.road;roadDialog(null,source&&Object.keys(source).length?source:null);}catch(error){toast(errMsg(error));}});";
+  if(!roadsSource.includes(addListenerOld))throw new Error('No se encontró el evento heredado para abrir Agregar camino.');
+  roadsSource=roadsSource.replace(addListenerOld,addListenerNew);
+  markup=markup.replace(roadsScript[0],'<script>\n'+roadsSource+'\n</scr'+'ipt>');
+  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-map-provider-switch{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:12px 0 14px}.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto}.geo-map-controls-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;box-sizing:border-box!important}.geo-map-controls-row .geo-map-inline-action{flex:0 0 auto!important;white-space:nowrap!important}.geo-map-controls-row .geo-map-primary-actions{margin-left:auto!important}.geo-map-provider-switch .actions.geo-map-primary-actions{display:flex!important;align-items:center;gap:10px;margin-left:auto!important;padding:0!important;flex:0 0 auto}.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="locate"]{white-space:nowrap}@media(max-width:680px){.geo-map-provider-switch .actions.geo-map-primary-actions{width:100%;margin-left:0!important;justify-content:flex-end}}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important}.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-height:40px!important;height:40px!important;white-space:nowrap!important;margin:0!important}.geo-map-controls-row>.geo-map-inline-action{padding:9px 13px!important}.geo-map-controls-row{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:8px!important;align-items:center!important}.geo-map-controls-row>.geo-map-provider-button{flex:0 0 auto!important}.geo-map-controls-row>.geo-map-inline-action{flex:0 0 auto!important}.geo-map-add-road-action{background:#0f9f98!important;border-color:#0f9f98!important;color:#fff!important;font-weight:600!important}.geo-map-add-road-action:hover{background:#0b8983!important}</style></head>');
   // El controlador V11 debe ejecutarse DESPUÉS de Leaflet pero ANTES de map-gps.js.
   // Así intercepta L.map cuando el módulo original crea geoLeafletMap y registra RVI/Buscar/OSM/km.
   const mapScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
@@ -32,39 +65,6 @@
   if(!mapScript||!v11Script)throw new Error('No se encontraron los scripts originales map-gps.js y map-gps-v11-osm-longitud.js.');
   markup=markup.replace(mapScript[0], '__GEO_MAP_GPS_SCRIPT__').replace(v11Script[0], v11Script[0]).replace('__GEO_MAP_GPS_SCRIPT__', v11Script[0]+'\n'+mapScript[0]);
   const moveActionsScript = [
-   '<style id="geoGlobalMapButtonsV15">',
-   '.geo-map-add-road-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:9px 13px!important;border:1px solid #0f9f98!important;border-radius:10px!important;background:#0f9f98!important;color:#fff!important;font:inherit!important;font-weight:600!important;white-space:nowrap!important;cursor:pointer!important;box-sizing:border-box!important}',
-   '.geo-map-add-road-action:hover{background:#0b8983!important}',
-   '@media(max-width:680px){.heading>.actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}}',
-   '</style>',
-   '<script id="geoGlobalAddRoadButtonV15">',
-   '(function(){',
-   " 'use strict';",
-   ' function install(){',
-   "  var heading=document.querySelector('.heading > .actions');",
-   '  if(!heading)return false;',
-   "  var button=document.getElementById('geoGlobalAddRoadButton');",
-   '  if(!button){',
-   "   button=document.createElement('button');",
-   "   button.type='button';",
-   "   button.id='geoGlobalAddRoadButton';",
-   "   button.className='geo-map-add-road-action';",
-   "   button.textContent='＋ Agregar camino';",
-   "   button.setAttribute('aria-label','Agregar camino');",
-   "   button.addEventListener('click',function(){",
-   "    window.dispatchEvent(new CustomEvent('geotracia:rvi-add-road',{detail:{road:{}}}));",
-   '   });',
-   '   heading.insertBefore(button,heading.firstChild);',
-   '  }',
-   '  return true;',
-   ' }',
-   ' var tries=0;',
-   ' var timer=setInterval(function(){tries++;if(install()||tries>=1200)clearInterval(timer);},100);',
-   ' var observer=new MutationObserver(install);',
-   ' observer.observe(document.documentElement,{childList:true,subtree:true});',
-   ' if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();',
-   '})();',
-   '</scr'+'ipt>',
    '<style id="geoGlobalMapButtonsV14">',
    '.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;width:100%!important;overflow-x:auto!important;white-space:nowrap!important;box-sizing:border-box!important;padding:12px 0 14px!important}',
    '.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;height:40px!important;min-height:40px!important;margin:0!important;padding:9px 13px!important;white-space:nowrap!important;box-sizing:border-box!important}',
@@ -87,8 +87,11 @@
    '  locate.classList.add(\"geo-map-inline-action\",\"geo-map-locate-action\");',
    '  row.appendChild(center);',
    '  row.appendChild(locate);',
+   '  var addRoad=document.getElementById(\"geoGlobalAddRoadButton\");',
+   '  if(!addRoad){addRoad=document.createElement(\"button\");addRoad.type=\"button\";addRoad.id=\"geoGlobalAddRoadButton\";addRoad.className=\"geo-map-inline-action geo-map-add-road-action\";addRoad.textContent=\"＋ Agregar camino\";addRoad.setAttribute(\"aria-label\",\"Agregar camino\");addRoad.addEventListener(\"click\",function(){window.dispatchEvent(new CustomEvent(\"geotracia:rvi-add-road\",{detail:{road:{}}}));});}',
+   '  row.appendChild(addRoad);',
    '  if(headingActions&&!headingActions.querySelector(\"button\"))headingActions.remove();',
-   '  return center.parentElement===row&&locate.parentElement===row;',
+   '  return center.parentElement===row&&locate.parentElement===row&&addRoad.parentElement===row;',
    ' }',
    ' var tries=0;',
    ' var timer=setInterval(function(){tries++;if(relocate()||tries>=1200)clearInterval(timer);},100);',
