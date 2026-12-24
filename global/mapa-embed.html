@@ -18,11 +18,8 @@
   const forced='active=(new URLSearchParams(location.search).get("module")==="mapa"?"mapa":(localStorage.getItem("geotracia.inventory.cameraPending")==="1"||(!navigator.onLine&&localStorage.getItem("geotracia.lastModule")==="inventario"))?"inventario":"dashboard")';
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
   appSource=appSource.replace(original,forced);
-  if(new URLSearchParams(location.search).get("module")==="mapa"){
-   const showStart=appSource.indexOf('function show(){');
-   if(showStart<0)throw new Error('No se encontró el renderizador original show() de Geotracia.');
-   appSource=appSource.replace('function show(){','function show(){if(new URLSearchParams(location.search).get("module")==="mapa")return;');
-  }
+  // Se conserva show() original: active="mapa" hace que ejecute mapModule().
+  // No interceptar show(), porque eso deja #content vacío dentro del iframe.
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
   // Cargar el controlador heredado de Caminos y fijar el proyecto activo de Geotracia Global.
   const roadsScript=markup.match(/<script\s+src=["']roads\.js([^"']*)["']\s*><\/script>/i);
@@ -121,13 +118,7 @@
    '})();',
    '</scr'+'ipt>'
   ].join('\n');
-  moveActionsScript += '\n<style id="geoGlobalAddRoadV17">#geoGlobalAddRoadButton{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-width:max-content!important;height:40px!important;min-height:40px!important;padding:9px 13px!important;border:1px solid #0f9f98!important;border-radius:10px!important;background:#0f9f98!important;color:#fff!important;font:inherit!important;font-weight:600!important;white-space:nowrap!important;cursor:pointer!important;box-sizing:border-box!important}#geoGlobalAddRoadButton:hover{background:#0b8983!important;border-color:#0b8983!important}</style>' +
-   '<script id="geoGlobalAddRoadV17Script">(function(){\n'+
-   '"use strict";\n'+
-   'function install(){var map=document.getElementById("geoLeafletMap");if(!map)return false;var layout=map.closest(".geo-map-layout");if(!layout)return false;var panel=map.closest("section.panel")||layout.querySelector("section.panel");if(!panel)return false;var row=panel.querySelector(".geo-map-provider-switch");if(!row)return false;var btn=document.getElementById("geoGlobalAddRoadButton");if(!btn){btn=document.createElement("button");btn.type="button";btn.id="geoGlobalAddRoadButton";btn.textContent="＋ Agregar camino";btn.setAttribute("aria-label","Agregar camino");btn.addEventListener("click",function(){window.dispatchEvent(new CustomEvent("geotracia:rvi-add-road",{detail:{road:{}}}));});}if(btn.parentElement!==row||btn.previousElementSibling!==row.querySelector("button[data-geo-map-provider=\\\"google\\\"]")){row.appendChild(btn);}return btn.parentElement===row;}\n'+
-   'var observer=new MutationObserver(function(){install();});observer.observe(document.documentElement,{childList:true,subtree:true});var count=0;var timer=setInterval(function(){count++;if(install()||count>=1200)clearInterval(timer);},100);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);else install();window.addEventListener("load",install);\n'+
-   '})();</scr'+'ipt>';
-  markup=markup.replace('</body>',moveActionsScript+'\\n</body>');
+  markup=markup.replace('</body>',moveActionsScript+'\n</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
   console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Caminos:',error);
