@@ -36,44 +36,46 @@
   if(!roadsSource.includes(oldContract))throw new Error('No se encontró el selector original de modalidad de contratación.');
   roadsSource=roadsSource.replace(oldContract,newContract);
   markup=markup.replace(roadsScript[0],'<script>\n'+roadsSource+'\n</scr'+'ipt>');
-  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-map-provider-switch{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:12px 0 14px}.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto}.geo-map-controls-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;box-sizing:border-box!important}.geo-map-controls-row .geo-map-inline-action{flex:0 0 auto!important;white-space:nowrap!important}.geo-map-controls-row .geo-map-primary-actions{margin-left:auto!important}.geo-map-provider-switch .actions.geo-map-primary-actions{display:flex!important;align-items:center;gap:10px;margin-left:auto!important;padding:0!important;flex:0 0 auto}.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="locate"]{white-space:nowrap}@media(max-width:680px){.geo-map-provider-switch .actions.geo-map-primary-actions{width:100%;margin-left:0!important;justify-content:flex-end}}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important}.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-height:40px!important;height:40px!important;white-space:nowrap!important;margin:0!important}.geo-map-controls-row>.geo-map-inline-action{padding:9px 13px!important}.geo-map-controls-row{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:8px!important;align-items:center!important}.geo-map-controls-row>.geo-map-provider-button{flex:0 0 auto!important}.geo-map-controls-row>.geo-map-inline-action{flex:0 0 auto!important}</style></head>');
+  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .heading{display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-map-provider-switch{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:12px 0 14px}.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto}.geo-map-controls-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;box-sizing:border-box!important}.geo-map-controls-row .geo-map-inline-action{flex:0 0 auto!important;white-space:nowrap!important}.geo-map-controls-row .geo-map-primary-actions{margin-left:auto!important}.geo-map-provider-switch .actions.geo-map-primary-actions{display:flex!important;align-items:center;gap:10px;margin-left:auto!important;padding:0!important;flex:0 0 auto}.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="locate"]{white-space:nowrap}@media(max-width:680px){.geo-map-provider-switch .actions.geo-map-primary-actions{width:100%;margin-left:0!important;justify-content:flex-end}}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important}.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-height:40px!important;height:40px!important;white-space:nowrap!important;margin:0!important}.geo-map-controls-row>.geo-map-inline-action{padding:9px 13px!important}.geo-map-controls-row{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:8px!important;align-items:center!important}.geo-map-controls-row>.geo-map-provider-button{flex:0 0 auto!important}.geo-map-controls-row>.geo-map-inline-action{flex:0 0 auto!important}body.geo-map-gps-view .geo-map-provider-switch{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;width:100%!important;overflow-x:auto!important;white-space:nowrap!important;box-sizing:border-box!important;padding:12px 0 14px!important}body.geo-map-gps-view .geo-map-provider-switch>.geo-map-provider-button,body.geo-map-gps-view .geo-map-provider-switch>[data-gmap="center"],body.geo-map-gps-view .geo-map-provider-switch>[data-gmap="locate"],body.geo-map-gps-view .geo-map-provider-switch>.geo-map-add-road-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;height:40px!important;min-height:40px!important;margin:0!important;padding:9px 13px!important;white-space:nowrap!important;box-sizing:border-box!important}body.geo-map-gps-view .geo-map-provider-switch>[data-gmap="center"],body.geo-map-gps-view .geo-map-provider-switch>[data-gmap="locate"]{border:1px solid #d8e0e8!important;border-radius:10px!important;background:#fff!important;color:#26384a!important;cursor:pointer!important}body.geo-map-gps-view .geo-map-provider-switch>[data-gmap="locate"]{background:#0f9f98!important;border-color:#0f9f98!important;color:#fff!important}body.geo-map-gps-view .geo-map-provider-switch>.geo-map-add-road-action{border:1px solid #0f9f98!important;border-radius:10px!important;background:#0f9f98!important;color:#fff!important;font:inherit!important;font-weight:700!important;cursor:pointer!important}body.geo-map-gps-view .geo-map-provider-switch>.geo-map-add-road-action:hover{background:#0b8983!important;border-color:#0b8983!important}</style></head>');
+  // Integrar controles originales en la fila del Explorador territorial.
+  const googleScript=markup.match(/<script\s+src=["']map-gps-google\.js([^"']*)["']\s*><\/script>/i);
+  if(!googleScript)throw new Error('No se encontró map-gps-google.js.');
+  const googleResponse=await fetch(new URL('map-gps-google.js'+googleScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!googleResponse.ok)throw new Error('No se pudo cargar map-gps-google.js ('+googleResponse.status+').');
+  let googleSource=await googleResponse.text();
+  const providerAnchor="    header.insertAdjacentElement('afterend', tabs);";
+  if(!googleSource.includes(providerAnchor))throw new Error('No se encontró el punto de creación de la fila cartográfica.');
+  const providerIntegration = `
+    header.insertAdjacentElement('afterend', tabs);
+    const globalMode = new URLSearchParams(location.search).get('globalEmbed') === '1';
+    if (globalMode) {
+      const headingActions = document.querySelector('.heading .actions');
+      const centerButton = headingActions?.querySelector('[data-gmap="center"]');
+      const locateButton = headingActions?.querySelector('[data-gmap="locate"]');
+      if (centerButton) tabs.appendChild(centerButton);
+      if (locateButton) tabs.appendChild(locateButton);
+      let addRoadButton = document.getElementById('geoGlobalAddRoadButton');
+      if (!addRoadButton) {
+        addRoadButton = document.createElement('button');
+        addRoadButton.id = 'geoGlobalAddRoadButton';
+        addRoadButton.type = 'button';
+        addRoadButton.className = 'geo-map-add-road-action';
+        addRoadButton.textContent = '＋ Agregar camino';
+        addRoadButton.setAttribute('aria-label', 'Agregar camino');
+        addRoadButton.addEventListener('click', () => window.dispatchEvent(new CustomEvent('geotracia:rvi-add-road', {detail: {road: null}})));
+      }
+      tabs.appendChild(addRoadButton);
+    }
+`;
+  googleSource=googleSource.replace(providerAnchor,providerIntegration);
+  markup=markup.replace(googleScript[0],'<script>\n'+googleSource+'\n</scr'+'ipt>');
   // El controlador V11 debe ejecutarse DESPUÉS de Leaflet pero ANTES de map-gps.js.
   // Así intercepta L.map cuando el módulo original crea geoLeafletMap y registra RVI/Buscar/OSM/km.
   const mapScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
   const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
   if(!mapScript||!v11Script)throw new Error('No se encontraron los scripts originales map-gps.js y map-gps-v11-osm-longitud.js.');
   markup=markup.replace(mapScript[0], '__GEO_MAP_GPS_SCRIPT__').replace(v11Script[0], v11Script[0]).replace('__GEO_MAP_GPS_SCRIPT__', v11Script[0]+'\n'+mapScript[0]);
-  const moveActionsScript = [
-   '<style id="geoGlobalMapActionsRowV19">',
-   '.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;width:100%!important;overflow-x:auto!important;white-space:nowrap!important;box-sizing:border-box!important;padding:12px 0 14px!important}',
-   '.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-proxy,.geo-map-controls-row>.geo-map-add-road-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;height:40px!important;min-height:40px!important;margin:0!important;padding:9px 13px!important;white-space:nowrap!important;box-sizing:border-box!important}',
-   '.geo-map-controls-row>.geo-map-inline-proxy{font:inherit!important;border:1px solid #d8e0e8!important;border-radius:10px!important;background:#fff!important;color:#26384a!important;cursor:pointer!important}',
-   '.geo-map-controls-row>.geo-map-inline-proxy.geo-map-locate-proxy{background:#0f9f98!important;border-color:#0f9f98!important;color:#fff!important}',
-   '.geo-map-controls-row>.geo-map-add-road-action{border:1px solid #0f9f98!important;border-radius:10px!important;background:#0f9f98!important;color:#fff!important;font:inherit!important;font-weight:700!important;cursor:pointer!important}',
-   '</style>',
-   '<script id="geoGlobalMapActionsRowV19">',
-   '(function(){',
-   ' "use strict";',
-   ' function findOriginal(action){var all=document.querySelectorAll("[data-gmap]");for(var i=0;i<all.length;i++){if(all[i].getAttribute("data-gmap")===action)return all[i];}return null;}',
-   ' function proxy(id,label,cls,action){var b=document.getElementById(id);if(!b){b=document.createElement("button");b.id=id;b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",function(){var original=findOriginal(action);if(original)original.click();});}return b;}',
-   ' function install(){',
-   '  var row=document.querySelector(".geo-map-provider-switch");if(!row)return false;',
-   '  row.classList.add("geo-map-controls-row");',
-   '  var center=proxy("geoGlobalCenterMapProxy","✥ Centrar mapa","geo-map-inline-proxy","center");',
-   '  var locate=proxy("geoGlobalLocateMapProxy","◎ Mi ubicación","geo-map-inline-proxy geo-map-locate-proxy","locate");',
-   '  var add=document.getElementById("geoGlobalAddRoadButton");',
-   '  if(!add){add=document.createElement("button");add.id="geoGlobalAddRoadButton";add.type="button";add.className="geo-map-add-road-action";add.textContent="＋ Agregar camino";add.setAttribute("aria-label","Agregar camino");add.addEventListener("click",function(){window.dispatchEvent(new CustomEvent("geotracia:rvi-add-road",{detail:{road:null}}));try{window.parent.postMessage({type:"GEOTRACIA_GLOBAL_ADD_ROAD"},"*");}catch(error){console.error("[Geotracia] No se pudo solicitar el formulario",error);}});}',
-   '  row.appendChild(center);row.appendChild(locate);row.appendChild(add);',
-   '  return center.parentElement===row&&locate.parentElement===row&&add.parentElement===row;',
-   ' }',
-   ' var attempts=0;var timer=setInterval(function(){attempts++;if(install()||attempts>=200)clearInterval(timer);},100);',
-   ' var observer=new MutationObserver(function(){try{install();}catch(error){console.error("[Geotracia] Error al ordenar controles",error);}});',
-   ' observer.observe(document.documentElement,{childList:true,subtree:true});',
-   ' if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();',
-   '})();',
-   '</scr'+'ipt>'
-  ].join('\n');
-  markup=markup.replace('</body>',moveActionsScript+'\n</body>');
+
   document.open();document.write(markup);document.close();
  }catch(error){
   console.error('[GEOTRACIA GLOBAL EMBED] Error al preparar Caminos:',error);
