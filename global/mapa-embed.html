@@ -24,6 +24,21 @@
    appSource=appSource.replace('function show(){','function show(){if(new URLSearchParams(location.search).get("module")==="mapa")return;');
   }
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
+  // Cargar el controlador heredado de Caminos y fijar el proyecto activo de Geotracia Global.
+  const roadsScript=markup.match(/<script\s+src=["']roads\.js([^"']*)["']\s*><\/script>/i);
+  if(!roadsScript)throw new Error('No se encontró roads.js, controlador original del formulario Agregar camino.');
+  const roadsResponse=await fetch(new URL('roads.js'+roadsScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!roadsResponse.ok)throw new Error('No se pudo cargar roads.js ('+roadsResponse.status+').');
+  let roadsSource=await roadsResponse.text();
+  const roadsStateOriginal="const S={org:null,projects:[],projectId:'',roads:[]";
+  const roadsStateGlobal="const S={org:null,projects:[],projectId:new URLSearchParams(location.search).get('projectId')||'',roads:[]";
+  if(!roadsSource.includes(roadsStateOriginal))throw new Error('La estructura del controlador roads.js cambió; se cancela la integración segura.');
+  roadsSource=roadsSource.replace(roadsStateOriginal,roadsStateGlobal);
+  const oldContract="${['Sin especificar','Nivel de servicio','Precio unitario','Conservación global','Conservación mixta','Administración directa','Otra'].map(x=>`<option ${(r?.contracting_modality||r?.attributes?.contracting_modality||src?.contracting_modality||src?.attributes?.contracting_modality||'Sin especificar')===x?'selected':''}>${x}</option>`).join('')}";
+  const newContract="${['Precio unitario','Nivel de servicio'].map(x=>`<option ${(r?.contracting_modality||r?.attributes?.contracting_modality||src?.contracting_modality||src?.attributes?.contracting_modality||'Precio unitario')===x?'selected':''}>${x}</option>`).join('')}";
+  if(!roadsSource.includes(oldContract))throw new Error('No se encontró el selector original de modalidad de contratación.');
+  roadsSource=roadsSource.replace(oldContract,newContract);
+  markup=markup.replace(roadsScript[0],'<script>\n'+roadsSource+'\n</scr'+'ipt>');
   markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global124',appBase).href+'"><style id="geoGlobalMapLayout">body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(2){display:none!important}body.geo-map-gps-view .geo-map-layout aside.stack>section.panel:nth-child(3){display:block!important}body.geo-map-gps-view .geo-map-layout{align-items:start}body.geo-map-gps-view .geo-leaflet-map{min-height:480px}.geo-map-provider-switch{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:12px 0 14px}.geo-map-provider-switch .geo-map-provider-button{flex:0 0 auto}.geo-map-controls-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;box-sizing:border-box!important}.geo-map-controls-row .geo-map-inline-action{flex:0 0 auto!important;white-space:nowrap!important}.geo-map-controls-row .geo-map-primary-actions{margin-left:auto!important}.geo-map-provider-switch .actions.geo-map-primary-actions{display:flex!important;align-items:center;gap:10px;margin-left:auto!important;padding:0!important;flex:0 0 auto}.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="center"],.geo-map-provider-switch .actions.geo-map-primary-actions [data-gmap="locate"]{white-space:nowrap}@media(max-width:680px){.geo-map-provider-switch .actions.geo-map-primary-actions{width:100%;margin-left:0!important;justify-content:flex-end}}.geo-v13-control,.leaflet-top,.leaflet-bottom{z-index:900!important}.geo-map-provider-switch.geo-map-controls-row{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important}.geo-map-controls-row>.geo-map-provider-button,.geo-map-controls-row>.geo-map-inline-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-height:40px!important;height:40px!important;white-space:nowrap!important;margin:0!important}.geo-map-controls-row>.geo-map-inline-action{padding:9px 13px!important}.geo-map-controls-row{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:8px!important;align-items:center!important}.geo-map-controls-row>.geo-map-provider-button{flex:0 0 auto!important}.geo-map-controls-row>.geo-map-inline-action{flex:0 0 auto!important}</style></head>');
   // El controlador V11 debe ejecutarse DESPUÉS de Leaflet pero ANTES de map-gps.js.
   // Así intercepta L.map cuando el módulo original crea geoLeafletMap y registra RVI/Buscar/OSM/km.
@@ -33,7 +48,8 @@
   markup=markup.replace(mapScript[0], '__GEO_MAP_GPS_SCRIPT__').replace(v11Script[0], v11Script[0]).replace('__GEO_MAP_GPS_SCRIPT__', v11Script[0]+'\n'+mapScript[0]);
   const moveActionsScript = [
    '<style id="geoGlobalMapButtonsV15">',
-   '.geo-map-add-road-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:9px 13px!important;border:1px solid #0f9f98!important;border-radius:10px!important;background:#0f9f98!important;color:#fff!important;font:inherit!important;font-weight:600!important;white-space:nowrap!important;cursor:pointer!important;box-sizing:border-box!important}',
+   '.geo-map-add-road-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-height:40px!important;height:40px!important;padding:9px 13px!important;border:1px solid #0f9f98!important;border-radius:10px!important;background:#0f9f98!important;color:#fff!important;font:inherit!important;font-weight:600!important;white-space:nowrap!important;cursor:pointer!important;box-sizing:border-box!important}',
+   '#dialog[open]{max-height:calc(100dvh - 24px)!important;overflow:hidden!important}#dialog[open] .dialog-body{min-height:0!important;overflow-y:auto!important}#dialog #grCaptureMap{height:clamp(150px,24vh,260px)!important}',
    '.geo-map-add-road-action:hover{background:#0b8983!important}',
    '@media(max-width:680px){.heading>.actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}}',
    '</style>',
@@ -41,8 +57,9 @@
    '(function(){',
    " 'use strict';",
    ' function install(){',
-   "  var heading=document.querySelector('.heading > .actions');",
-   '  if(!heading)return false;',
+   "  var panel=document.querySelector('.geo-map-layout > section.panel');",
+   "  var row=panel&&panel.querySelector('.geo-map-provider-switch');",
+   '  if(!row)return false;',
    "  var button=document.getElementById('geoGlobalAddRoadButton');",
    '  if(!button){',
    "   button=document.createElement('button');",
@@ -54,9 +71,12 @@
    "   button.addEventListener('click',function(){",
    "    window.dispatchEvent(new CustomEvent('geotracia:rvi-add-road',{detail:{road:{}}}));",
    '   });',
-   '   heading.insertBefore(button,heading.firstChild);',
    '  }',
-   '  return true;',
+   '  if(button.parentElement!==row){',
+   '   var locate=row.querySelector("button[data-gmap=\\"locate\\"]");',
+   '   if(locate&&locate.nextSibling)row.insertBefore(button,locate.nextSibling);else row.appendChild(button);',
+   '  }',
+   '  return button.parentElement===row;',
    ' }',
    ' var tries=0;',
    ' var timer=setInterval(function(){tries++;if(install()||tries>=1200)clearInterval(timer);},100);',
@@ -87,6 +107,8 @@
    '  locate.classList.add(\"geo-map-inline-action\",\"geo-map-locate-action\");',
    '  row.appendChild(center);',
    '  row.appendChild(locate);',
+   '  var addRoad=document.getElementById("geoGlobalAddRoadButton");',
+   '  if(addRoad)row.insertBefore(addRoad,locate.nextSibling);',
    '  if(headingActions&&!headingActions.querySelector(\"button\"))headingActions.remove();',
    '  return center.parentElement===row&&locate.parentElement===row;',
    ' }',
