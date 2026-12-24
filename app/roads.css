@@ -14,3 +14,6 @@
 .road-surface-key i{display:inline-block;width:20px;height:5px;border-radius:5px;background:var(--surface-color)}
 .road-map-line{background:var(--road-color,#9ca3af)}
 @media(max-width:700px){.road-surface-tools{align-items:flex-start;flex-direction:column;gap:8px}.road-surface-legend{gap:9px}.road-surface-key{font-size:10px}}
+
+/* Acción principal para incorporar un camino */
+.geo-roads-view .btn.road-add{background:#14b8a6!important;border-color:#0f9f92!important;color:#fff!important;font-weight:700;box-shadow:0 2px 6px rgba(20,184,166,.18)}.geo-roads-view .btn.road-add:hover{background:#0f9f92!important;border-color:#0d8f84!important;transform:translateY(-1px)}.geo-roads-view .btn.road-add:focus-visible{outline:3px solid rgba(20,184,166,.28);outline-offset:2px}
