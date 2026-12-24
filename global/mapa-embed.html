@@ -17,6 +17,13 @@
   const original='active=(localStorage.getItem("geotracia.inventory.cameraPending")==="1"||(!navigator.onLine&&localStorage.getItem("geotracia.lastModule")==="inventario"))?"inventario":"dashboard"';
   const forced='active=(new URLSearchParams(location.search).get("module")==="mapa"?"mapa":(localStorage.getItem("geotracia.inventory.cameraPending")==="1"||(!navigator.onLine&&localStorage.getItem("geotracia.lastModule")==="inventario"))?"inventario":"dashboard")';
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración para evitar cargar una vista incorrecta.');
+  // Insertar el acceso a Agregar camino directamente en el HTML generado por map-gps.js.
+  // Esto evita depender de MutationObserver/temporizadores para que el botón exista.
+  const mapLayoutToken='<div class="geo-map-layout">';
+  const roadActionMarkup='<div id="geoGlobalRoadActionBar" class="geo-global-road-action-bar" style="display:flex;justify-content:flex-end;align-items:center;width:100%;margin:0 0 12px;box-sizing:border-box"><button id="geoGlobalAddRoadButton" type="button" aria-label="Agregar camino" style="display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border:1px solid #0f9f98;border-radius:10px;background:#0f9f98;color:#fff;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer;box-sizing:border-box" onclick="window.dispatchEvent(new CustomEvent(\'geotracia:rvi-add-road\',{detail:{road:{}}}))">＋ Agregar camino</button></div>'+mapLayoutToken;
+  if(!appSource.includes(mapLayoutToken))throw new Error('No se encontró el contenedor del explorador territorial en map-gps.js.');
+  appSource=appSource.replace(mapLayoutToken,roadActionMarkup);
+
   appSource=appSource.replace(original,forced);
   // Se conserva show() original: active="mapa" hace que ejecute mapModule().
   // No interceptar show(), porque eso deja #content vacío dentro del iframe.
