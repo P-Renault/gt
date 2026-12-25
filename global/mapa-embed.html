@@ -125,6 +125,28 @@
   ].join('\n');
   markup=markup.replace('</head>',"\n<style id=\"geoGlobalMapFullscreen\">\nhtml,body{width:100%!important;min-height:100%!important;margin:0!important;padding:0!important;overflow-x:hidden!important}\nbody.geo-global-map-embed .sidebar,\nbody.geo-global-map-embed .topbar,\nbody.geo-global-map-embed .main>footer,\nbody.geo-global-map-embed .main>header{display:none!important}\nbody.geo-global-map-embed .main{margin:0!important;margin-left:0!important;width:100%!important;min-height:100dvh!important;padding:0!important}\nbody.geo-global-map-embed #content{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}\nbody.geo-global-map-embed .heading,\nbody.geo-global-map-embed .road-toolbar,\nbody.geo-global-map-embed .kpis{display:none!important}\nbody.geo-global-map-embed .road-map-panel{margin:0!important;border-radius:0!important;width:100%!important;box-shadow:none!important}\nbody.geo-global-map-embed .road-map-panel>.panel-head{padding:10px 14px 6px!important}\nbody.geo-global-map-embed .road-surface-tools{padding:4px 14px 8px!important;min-height:38px}\nbody.geo-global-map-embed .road-map-layout{grid-template-columns:minmax(0,1fr) minmax(250px,30%)!important;gap:10px!important;padding:0 12px 8px!important}\nbody.geo-global-map-embed .geo-project-road-map{height:calc(100dvh - 168px)!important;min-height:440px!important;max-height:none!important;border-radius:8px!important}\nbody.geo-global-map-embed .road-map-side{height:calc(100dvh - 168px)!important;max-height:none!important;min-height:440px!important}\nbody.geo-global-map-embed .road-map-list{min-height:0!important;overflow:auto!important}\nbody.geo-global-map-embed .road-map-footnote{padding:4px 14px 8px!important}\nbody.geo-global-map-embed #content>section.panel:not(.road-map-panel){margin:12px!important}\nbody.geo-global-map-embed .table-scroll{max-width:100%;overflow:auto}\n@media(max-width:760px){\n body.geo-global-map-embed .road-map-layout{grid-template-columns:minmax(0,1fr)!important}\n body.geo-global-map-embed .geo-project-road-map{height:calc(100dvh - 220px)!important;min-height:360px!important}\n body.geo-global-map-embed .road-map-side{height:180px!important;min-height:180px!important}\n body.geo-global-map-embed .road-surface-tools{align-items:flex-start!important}\n body.geo-global-map-embed .road-surface-legend{width:100%;overflow-x:auto;flex-wrap:nowrap}\n}\n</style>\n"+'</head>');
   markup=markup.replace('</body>',moveActionsScript+'\n</body>');
+  // En Global > Mapa se oculta el encabezado propio de Caminos y Tramos.
+  // Los controles cartográficos se mantienen en su fila de herramientas.
+  const hideRoadsHeader = `<style id="geoGlobalHideRoadsHeader">
+   body.geo-global-map-embed #content > .heading,
+   body.geo-global-map-embed #content .heading:has(.eyebrow),
+   body.geo-global-map-embed .main #content > .heading {display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+   body.geo-global-map-embed #content{padding-top:0!important}
+   body.geo-global-map-embed .road-map-panel{margin-top:0!important}
+  </style>
+  <script id="geoGlobalRemoveRoadsHeader">
+   (function(){
+    function removeHeader(){
+     var root=document.getElementById('content');
+     if(!root)return;
+     root.querySelectorAll(':scope > .heading').forEach(function(node){node.remove();});
+    }
+    removeHeader();
+    new MutationObserver(removeHeader).observe(document.documentElement,{childList:true,subtree:true});
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',removeHeader);
+   })();
+  </scr`+'ipt>';
+  markup=markup.replace('</head>',hideRoadsHeader+'</head>');
   markup=markup.replace('</body>',"\n<script id=\"geoGlobalActivateOriginalRoads\">\n(function(){\n 'use strict';\n document.body.classList.add('geo-global-map-embed');\n var started=false,tries=0;\n function activateOriginalRoads(){\n  if(started)return true;\n  var client=window.geoSupabase;\n  var appView=document.getElementById('appView');\n  if(!client||typeof window.__geoGlobalOpenNewRoad!=='function'||(appView&&appView.hidden))return false;\n  started=true;\n  try{\n   if(typeof window.__geotraciaRoadsActivate==='function'){window.__geotraciaRoadsActivate();}\n   else{\n    var event=new CustomEvent('geotracia:global-map-ready',{detail:{\n      projectId:new URLSearchParams(location.search).get('projectId'),\n      organizationId:new URLSearchParams(location.search).get('organizationId')\n    }});\n    window.dispatchEvent(event);\n    if(typeof window.__geoGlobalActivateRoads==='function')window.__geoGlobalActivateRoads();\n   }\n  }catch(error){console.error('[GEOTRACIA GLOBAL] No se pudo activar Caminos y Tramos original',error);started=false;return false;}\n  return true;\n }\n var timer=setInterval(function(){tries++;if(activateOriginalRoads()||tries>=300)clearInterval(timer);},100);\n window.addEventListener('load',activateOriginalRoads,{once:true});\n if(location.hash!=='#caminos')history.replaceState(null,'',location.pathname+location.search+'#caminos');\n})();\n</scr'+'ipt>\n"+'\n</body>');
   document.open();document.write(markup);document.close();
  }catch(error){
