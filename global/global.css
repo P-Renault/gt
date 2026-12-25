@@ -46,3 +46,10 @@
 .caminos-project-actions .button{white-space:nowrap;min-height:42px;padding:10px 17px}
 @media(max-width:620px){.caminos-project-toolbar{gap:8px}.caminos-project-card{padding:11px 12px}.caminos-project-name{font-size:13px}.caminos-project-actions .button{padding:8px 10px;font-size:11px;min-height:38px}}
 @media(max-width:420px){.caminos-project-toolbar{align-items:stretch}.caminos-project-actions .button{white-space:normal;max-width:112px;text-align:center}}
+
+/* Global Mapa: navegación visible sin sacrificar el área cartográfica */
+.global-map-toolbar{display:flex;justify-content:flex-end;align-items:center;min-height:46px;margin:0 0 10px!important}
+.global-map-toolbar .caminos-project-actions{display:flex;justify-content:flex-end;width:100%}
+.global-map-fullscreen-panel{padding:0!important;margin:0!important;overflow:hidden!important}
+.global-map-fullscreen-frame{display:block;width:100%;min-height:480px;height:calc(100vh - 190px);border:0;background:#f4f6f8}
+@media(max-width:700px){.global-map-toolbar{min-height:42px;margin-bottom:8px!important}.global-map-fullscreen-frame{height:calc(100vh - 170px);min-height:420px}}
