@@ -42,6 +42,14 @@
     return false;
    }
    function boot(){
+    // En Global se omite el encabezado propio de Mapa y GPS; la navegación y
+    // el encabezado del Explorador territorial permanecen intactos.
+    if(!document.getElementById('geoGlobalGpsHeaderCleanup')){
+     var headerStyle=document.createElement('style');
+     headerStyle.id='geoGlobalGpsHeaderCleanup';
+     headerStyle.textContent='#content > .heading{display:none!important}';
+     document.head.appendChild(headerStyle);
+    }
     moveActions();
     var root=document.querySelector('#content')||document.body;
     var observer=new MutationObserver(function(){moveActions();});
