@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia Global · Caminos y tramos</title></head><body>
+<script>
+(async function(){
+ 'use strict';
+ const appBase=new URL('../app/',location.href);
+ try{
+  const response=await fetch(new URL('index.html',appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)throw new Error('No se pudo cargar Geotracia original ('+response.status+').');
+  let markup=await response.text();
+  markup=markup.replace(/<head([^>]*)>/i,'<head$1><base href="'+appBase.href+'">');
+  const appTag=markup.match(/<script\s+src=["']app\.js([^"']*)["']\s*><\/script>/i);
+  const roadsTag=markup.match(/<script\s+src=["']roads\.js([^"']*)["']\s*><\/script>/i);
+  if(!appTag||!roadsTag)throw new Error('No se encontraron los controladores originales app.js y roads.js.');
+  const [ar,rr]=await Promise.all([fetch(new URL('app.js'+appTag[1],appBase),{credentials:'same-origin',cache:'no-store'}),fetch(new URL('roads.js'+roadsTag[1],appBase),{credentials:'same-origin',cache:'no-store'})]);
+  if(!ar.ok||!rr.ok)throw new Error('No se pudieron descargar los controladores originales.');
+  const appSource=await ar.text();let roadsSource=await rr.text();
+  const stateOriginal="const S={org:null,projects:[],projectId:'',roads:[]";
+  const stateGlobal="const S={org:null,projects:[],projectId:new URLSearchParams(location.search).get('projectId')||'',roads:[]";
+  if(!roadsSource.includes(stateOriginal))throw new Error('La estructura de roads.js cambió; se cancela la integración segura.');
+  roadsSource=roadsSource.replace(stateOriginal,stateGlobal);
+  const memberOriginal=".eq('user_id',u.user.id).eq('active',true).limit(1)";
+  const memberGlobal=".eq('user_id',u.user.id).eq('active',true).eq('organization_id',new URLSearchParams(location.search).get('organizationId')).limit(1)";
+  if(!roadsSource.includes(memberOriginal))throw new Error('No se pudo fijar la organización activa.');
+  roadsSource=roadsSource.replaceAll(memberOriginal,memberGlobal);
+  markup=markup.replace(appTag[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
+  markup=markup.replace(roadsTag[0],'<script>\n'+roadsSource+'\n</scr'+'ipt>');
+  markup=markup.replace('</head>','<style>html,body{min-height:100%;height:auto}body{margin:0}.geo-roads-view #content{padding-bottom:28px}</style></head>');
+  document.open();document.write(markup);document.close();
+ }catch(error){console.error('[GEOTRACIA GLOBAL CAMINOS Y TRAMOS]',error);document.body.innerHTML='<main style="font:15px system-ui;padding:24px;color:#263548"><h2>No se pudo cargar Caminos y tramos</h2><p>'+String(error.message||error).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</p></main>';}
+})();
+</script></body></html>
