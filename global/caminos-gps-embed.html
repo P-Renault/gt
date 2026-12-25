@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos · Mapa y GPS</title></head><body>
+<script>
+(async function(){
+ 'use strict';
+ const appBase=new URL('../app/',location.href);
+ try{
+  const response=await fetch(new URL('index.html',appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)throw new Error('No se pudo cargar Geotracia original ('+response.status+').');
+  let markup=await response.text();
+  markup=markup.replace(/<head([^>]*)>/i,'<head$1><base href="'+appBase.href+'">');
+  const appScript=markup.match(/<script\s+src=["']app\.js([^"']*)["']\s*><\/script>/i);
+  if(!appScript)throw new Error('No se encontró app.js en el HTML original.');
+  const appResponse=await fetch(new URL('app.js'+appScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!appResponse.ok)throw new Error('No se pudo cargar app.js ('+appResponse.status+').');
+  let appSource=await appResponse.text();
+  const original='active=(localStorage.getItem("geotracia.inventory.cameraPending")==="1"||(!navigator.onLine&&localStorage.getItem("geotracia.lastModule")==="inventario"))?"inventario":"dashboard"';
+  if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración segura.');
+  appSource=appSource.replace(original,'active="mapa"');
+  markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
+  markup=markup.replace('</head>','<style>html,body{margin:0;min-height:100%;overflow-x:hidden}body.geo-map-gps-view .geo-map-layout{align-items:stretch}body.geo-map-gps-view .geo-leaflet-map{height:calc(100vh - 330px);min-height:520px}@media(max-width:760px){body.geo-map-gps-view .geo-map-layout{grid-template-columns:1fr}body.geo-map-gps-view .geo-leaflet-map{height:62vh;min-height:420px}}</style></head>');
+  markup=markup.replace('</body>','<script>location.hash="#mapa";</scr'+'ipt></body>');
+  document.open();document.write(markup);document.close();
+ }catch(error){console.error('[GEOTRACIA GLOBAL GPS EMBED]',error);document.body.innerHTML='<main style="padding:24px;font:16px system-ui"><h2>No se pudo cargar Mapa y GPS</h2><p>'+String(error.message||error).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</p></main>'}
+})();
+</script></body></html>
