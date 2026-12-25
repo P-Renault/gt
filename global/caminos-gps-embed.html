@@ -20,8 +20,60 @@
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración segura.');
   appSource=appSource.replace(original,'active="mapa"');
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  markup=markup.replace('</head>','<style>\nhtml,body{margin:0;min-height:100%;overflow-x:hidden}\nbody.geo-map-gps-view .geo-map-layout{align-items:stretch}\nbody.geo-map-gps-view .geo-leaflet-map{height:calc(100vh - 330px);min-height:520px}\n.geo-map-layout .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}\n.geo-explorer-map-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;margin-left:auto}\n.geo-explorer-map-actions .btn{white-space:nowrap;min-height:38px}\n.heading>.actions{display:none!important}\n@media(max-width:760px){\n body.geo-map-gps-view .geo-map-layout{grid-template-columns:1fr}\n body.geo-map-gps-view .geo-leaflet-map{height:62vh;min-height:420px}\n .geo-explorer-map-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;margin-left:0}\n .geo-explorer-map-actions .btn{flex:1 1 auto}\n}\n</style>'.slice(1,-1)+'</head>');
-  markup=markup.replace('</body>','<script id="geoGlobalMoveGpsActions">\n(function(){\n \'use strict\';\n function moveActions(){\n  const root=document.querySelector(\'#content\')||document;\n  const heading=root.querySelector(\'.heading\');\n  const actions=heading&&heading.querySelector(\':scope > .actions\');\n  const explorer=[...root.querySelectorAll(\'.geo-map-layout .panel .panel-head\')].find(el=>{\n   const h=el.querySelector(\'h2\');\n   return h&&h.textContent.trim().toLowerCase()===\'explorador territorial\';\n  });\n  if(!actions||!explorer)return;\n  let slot=explorer.querySelector(\'.geo-explorer-map-actions\');\n  if(!slot){\n   slot=document.createElement(\'div\');\n   slot.className=\'geo-explorer-map-actions\';\n   slot.setAttribute(\'aria-label\',\'Acciones del explorador territorial\');\n   explorer.appendChild(slot);\n  }\n  actions.querySelectorAll(\':scope > button[data-gmap="center"],:scope > button[data-gmap="locate"],:scope > button[data-gmap="add-road"]\').forEach(button=>slot.appendChild(button));\n  actions.style.display=\'none\';\n }\n function start(){\n  moveActions();\n  const root=document.querySelector(\'#content\')||document.body;\n  new MutationObserver(moveActions).observe(root,{childList:true,subtree:true});\n }\n if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',start,{once:true});else start();\n})();\n<\\/script>'.slice(1,-1)+'<script>location.hash="#mapa";</scr'+'ipt></body>');
+  markup=markup.replace('</head>',`<style id="geoGlobalGpsActionLayout">
+html,body{margin:0;min-height:100%;overflow-x:hidden}
+body.geo-map-gps-view .geo-map-layout{align-items:stretch}
+body.geo-map-gps-view .geo-leaflet-map{height:calc(100vh - 330px);min-height:520px}
+.geo-map-layout .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.geo-explorer-map-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;margin-left:auto}
+.geo-explorer-map-actions .btn{white-space:nowrap;min-height:38px}
+body.geo-map-gps-view .heading>.actions{display:none!important}
+@media(max-width:760px){
+ body.geo-map-gps-view .geo-map-layout{grid-template-columns:1fr}
+ body.geo-map-gps-view .geo-leaflet-map{height:62vh;min-height:420px}
+ .geo-explorer-map-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;margin-left:0}
+ .geo-explorer-map-actions .btn{flex:1 1 auto}
+}
+</style></head>`);
+  const moveScript = `<script id="geoGlobalMoveGpsActions">
+(function(){
+ 'use strict';
+ let observer;
+ function moveActions(){
+  const heading=document.querySelector('#content .heading')||document.querySelector('.heading');
+  const actions=heading&&heading.querySelector('.actions');
+  const explorer=[...document.querySelectorAll('.geo-map-layout .panel .panel-head')].find(el=>{
+   const h=el.querySelector('h2');
+   return h&&h.textContent.trim().toLowerCase()==='explorador territorial';
+  });
+  if(!actions||!explorer)return false;
+  let slot=explorer.querySelector('.geo-explorer-map-actions');
+  if(!slot){
+   slot=document.createElement('div');
+   slot.className='geo-explorer-map-actions';
+   slot.setAttribute('aria-label','Acciones del explorador territorial');
+   explorer.appendChild(slot);
+  }
+  ['center','locate','add-road'].forEach(key=>{
+   const button=actions.querySelector('[data-gmap="'+key+'"]');
+   if(button&&button.parentElement!==slot)slot.appendChild(button);
+  });
+  actions.hidden=true;
+  actions.setAttribute('aria-hidden','true');
+  return true;
+ }
+ function boot(){
+  moveActions();
+  observer=new MutationObserver(()=>moveActions());
+  observer.observe(document.querySelector('#content')||document.body,{childList:true,subtree:true});
+  setTimeout(moveActions,100);
+  setTimeout(moveActions,500);
+  setTimeout(moveActions,1200);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</scr`+`ipt>`;
+  markup=markup.replace('</body>',moveScript+'</body>');
   document.open();document.write(markup);document.close();
  }catch(error){console.error('[GEOTRACIA GLOBAL GPS EMBED]',error);document.body.innerHTML='<main style="padding:24px;font:16px system-ui"><h2>No se pudo cargar Mapa y GPS</h2><p>'+String(error.message||error).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</p></main>'}
 })();
