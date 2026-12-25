@@ -18,35 +18,30 @@
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración segura.');
   appSource=appSource.replace(original,'active="mapa"');
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
-  const mover=`<script id="geoGlobalMoveGpsActions">
+  const mover=`<script id="geoGlobalRemoveGpsHeading">
   (function(){
    'use strict';
-   function installStyle(){
-    if(document.getElementById('geoGlobalGpsActionLayout'))return;
-    var st=document.createElement('style');st.id='geoGlobalGpsActionLayout';
-    st.textContent='body.geo-map-gps-view .geo-map-layout .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap} .geo-explorer-map-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;margin-left:auto} .geo-explorer-map-actions .btn{white-space:nowrap;min-height:38px} @media(max-width:760px){.geo-explorer-map-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;margin-left:0}.geo-explorer-map-actions .btn{flex:1 1 auto}} body.geo-map-gps-view .heading.geo-global-actions-moved{display:none!important}';
-    document.head.appendChild(st);
-   }
-   function moveActions(){
-    var heading=document.querySelector('#content .heading');
-    var actions=heading&&heading.querySelector(':scope > .actions');
-    var explorerHead=document.querySelector('#content .geo-map-layout > .panel .panel-head');
-    if(!heading||!actions||!explorerHead)return false;
-    var slot=explorerHead.querySelector('.geo-explorer-map-actions');
-    if(!slot){slot=document.createElement('div');slot.className='geo-explorer-map-actions';slot.setAttribute('aria-label','Acciones del explorador territorial');explorerHead.appendChild(slot);}
+   function apply(){
+    var root=document.getElementById('content');
+    var explorer=root&&root.querySelector('.geo-map-layout .geo-explorer-panel-head');
+    if(!root||!explorer)return false;
     var keys=['center','locate','add-road'];
-    var moved=0;
-    keys.forEach(function(key){var button=actions.querySelector('[data-gmap="'+key+'"]');if(button){slot.appendChild(button);moved++;}});
-    if(moved===3){heading.classList.add('geo-global-actions-moved');installStyle();return true;}
-    // If the original markup changes, leave remaining controls visible rather than hiding them.
-    return false;
+    var ready=keys.every(function(key){return !!explorer.querySelector('[data-gmap="'+key+'"]');});
+    if(!ready)return false;
+    var heading=root.querySelector(':scope > .heading');
+    if(!heading)return false;
+    heading.setAttribute('data-global-hidden-heading','true');
+    heading.style.setProperty('display','none','important');
+    return true;
    }
    function boot(){
-    moveActions();
-    var root=document.querySelector('#content')||document.body;
-    var observer=new MutationObserver(function(){moveActions();});
+    if(apply())return;
+    var root=document.getElementById('content')||document.body;
+    var observer=new MutationObserver(function(){
+     if(apply())observer.disconnect();
+    });
     observer.observe(root,{childList:true,subtree:true});
-    [100,300,700,1400,2500].forEach(function(ms){setTimeout(moveActions,ms);});
+    [100,300,700,1400,2500,4000].forEach(function(ms){setTimeout(function(){if(apply())observer.disconnect();},ms);});
    }
    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
   })();
