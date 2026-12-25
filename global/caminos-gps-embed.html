@@ -1,5 +1,13 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos · Mapa y GPS</title></head><body>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos · Mapa y GPS</title>
+<style id="geoGlobalExplorerActionLayout">
+.geo-map-layout .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.geo-explorer-map-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;margin-left:auto}
+.geo-explorer-map-actions .btn{white-space:nowrap;min-height:38px}
+.heading>.actions:empty{display:none!important}
+@media(max-width:760px){.geo-explorer-map-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;margin-left:0}.geo-explorer-map-actions .btn{flex:1 1 auto}}
+</style>
+</head><body>
 <script>
 (async function(){
  'use strict';
@@ -23,4 +31,27 @@
   document.open();document.write(markup);document.close();
  }catch(error){console.error('[GEOTRACIA GLOBAL GPS EMBED]',error);document.body.innerHTML='<main style="padding:24px;font:16px system-ui"><h2>No se pudo cargar Mapa y GPS</h2><p>'+String(error.message||error).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</p></main>'}
 })();
-</script></body></html>
+</script>
+<script id="geoGlobalMoveGpsActions">
+(function(){
+ 'use strict';
+ function moveActions(){
+  const root=document.querySelector('#content');
+  if(!root)return;
+  const heading=root.querySelector('.heading');
+  const actions=heading&&heading.querySelector(':scope > .actions');
+  const explorer=[...root.querySelectorAll('.geo-map-layout .panel .panel-head')].find(el=>{
+   const h=el.querySelector('h2');
+   return h&&h.textContent.trim().toLowerCase()==='explorador territorial';
+  });
+  if(!actions||!explorer)return;
+  let slot=explorer.querySelector('.geo-explorer-map-actions');
+  if(!slot){slot=document.createElement('div');slot.className='geo-explorer-map-actions';slot.setAttribute('aria-label','Acciones del mapa');explorer.appendChild(slot);}
+  [...actions.querySelectorAll('button[data-gmap]')].forEach(button=>slot.appendChild(button));
+  if(!actions.querySelector('button'))actions.style.display='none';
+ }
+ function start(){moveActions();const root=document.querySelector('#content')||document.body;new MutationObserver(moveActions).observe(root,{childList:true,subtree:true});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+</body></html>
