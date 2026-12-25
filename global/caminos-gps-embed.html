@@ -24,7 +24,7 @@
    function installStyle(){
     if(document.getElementById('geoGlobalGpsActionLayout'))return;
     var st=document.createElement('style');st.id='geoGlobalGpsActionLayout';
-    st.textContent='body.geo-map-gps-view .geo-map-layout .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap} .geo-explorer-map-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;margin-left:auto} .geo-explorer-map-actions .btn{white-space:nowrap;min-height:38px} @media(max-width:760px){.geo-explorer-map-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;margin-left:0}.geo-explorer-map-actions .btn{flex:1 1 auto}} body.geo-map-gps-view .heading.geo-global-actions-moved>.actions{display:none!important}';
+    st.textContent='body.geo-map-gps-view .geo-map-layout .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap} .geo-explorer-map-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;margin-left:auto} .geo-explorer-map-actions .btn{white-space:nowrap;min-height:38px} @media(max-width:760px){.geo-explorer-map-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;margin-left:0}.geo-explorer-map-actions .btn{flex:1 1 auto}} body.geo-map-gps-view .heading.geo-global-actions-moved{display:none!important}';
     document.head.appendChild(st);
    }
    function moveActions(){
@@ -42,14 +42,6 @@
     return false;
    }
    function boot(){
-    // En Global se omite el encabezado propio de Mapa y GPS; la navegación y
-    // el encabezado del Explorador territorial permanecen intactos.
-    if(!document.getElementById('geoGlobalGpsHeaderCleanup')){
-     var headerStyle=document.createElement('style');
-     headerStyle.id='geoGlobalGpsHeaderCleanup';
-     headerStyle.textContent='#content > .heading{display:none!important}';
-     document.head.appendChild(headerStyle);
-    }
     moveActions();
     var root=document.querySelector('#content')||document.body;
     var observer=new MutationObserver(function(){moveActions();});
