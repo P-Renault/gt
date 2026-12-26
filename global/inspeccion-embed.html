@@ -1,36 +1,21 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Inspección</title></head><body>
-<script>
-(async function(){
- 'use strict';
- const params=new URLSearchParams(location.search);
- const projectId=params.get('projectId')||'';
- if(!projectId){document.body.innerHTML='<main style="font:16px system-ui;padding:24px">No se recibió el proyecto seleccionado desde Geotracia Global.</main>';return;}
- const appBase=new URL('../app/',location.href);
- try{
-  const response=await fetch(new URL('index.html',appBase),{credentials:'same-origin',cache:'no-store'});
-  if(!response.ok)throw new Error('No se pudo cargar app/index.html (HTTP '+response.status+').');
-  let markup=await response.text();
-  markup=markup.replace(/<head([^>]*)>/i,'<head$1><base href="'+appBase.href+'">');
-  const appScript=markup.match(/<script\s+src=["']app\.js[^"']*["']\s*><\/script>/i);
-  if(!appScript)throw new Error('No se encontró la referencia original a app.js.');
-  // Cargar una copia externa del app.js original ya adaptada; evita scripts inline bloqueados por CSP.
-  markup=markup.replace(appScript[0],'<script src="../global/inspeccion-app.js?v=1.0.0"><\/script>');
-  markup=markup.replace('</head>',`<style id="geoGlobalInspectionEmbed">
-   html,body{margin:0!important;min-height:100%!important;width:100%!important;background:#f4f7fa!important;overflow-x:hidden!important}
-   body .sidebar,body .topbar,body .main>footer,body .bottom-nav,body #overlay{display:none!important}
-   body .main{display:block!important;margin:0!important;min-height:100vh!important;width:100%!important}
-   body #content{display:block!important;max-width:none!important;width:100%!important;padding:18px!important;margin:0!important;box-sizing:border-box!important}
-   body .heading:first-child{margin-top:0!important}
-   body .inventory-map{width:100%!important}
-   body:not(.geo-authenticated) .main{display:none!important}
-   #authGate.visible{display:block!important}
-  </style></head>`);
-  document.open();document.write(markup);document.close();
- }catch(error){
-  console.error('[GEOTRACIA GLOBAL INSPECCIÓN]',error);
-  const msg=String(error.message||error).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-  document.body.innerHTML='<main style="font:16px system-ui;padding:24px;color:#263548"><h2>No se pudo cargar Inspección</h2><p>'+msg+'</p></main>';
- }
-})();
-</script></body></html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geotracia Global · Inspecciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#263548;background:#f4f7fa;font-synthesis:none}*{box-sizing:border-box}body{margin:0;padding:18px;background:#f4f7fa}.wrap{max-width:1500px;margin:auto}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.3px;color:#168e89}.top h1{font-size:25px;margin:6px 0}.top p{font-size:13px;color:#718092;margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #dce5eb;background:white;color:#34485a;padding:10px 14px;border-radius:8px;font:600 12px Inter;cursor:pointer}.btn:hover{background:#f0f7f7;border-color:#9bcfcb}.btn.primary{background:#168e89;border-color:#168e89;color:white}.btn.primary:hover{background:#117a76}.btn:disabled{opacity:.5;cursor:not-allowed}.panel{background:white;border:1px solid #e3eaf0;border-radius:11px;margin-bottom:14px;overflow:hidden}.panel-head{padding:17px 20px;border-bottom:1px solid #edf1f4;display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-head h2{font-size:14px;margin:0}.panel-head p{font-size:11px;color:#83909c;margin:5px 0 0}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:780px}th{text-align:left;background:#f7f9fb;color:#718092;font-size:9px;letter-spacing:.8px;padding:12px 16px}td{padding:14px 16px;border-top:1px solid #edf1f4;font-size:12px;color:#526273}td strong{color:#293d50}.muted{color:#8794a1;font-size:10px;display:block;margin-top:4px}.icon-actions{display:flex;gap:7px;justify-content:flex-end}.icon-btn{width:36px;height:34px;padding:0;font-size:17px;color:#188d8b}.empty{padding:35px;text-align:center;color:#8996a3;font-size:12px}.status{display:inline-block;padding:5px 8px;border-radius:20px;background:#fff5df;color:#946c19;font-size:10px;font-weight:700}.note{padding:12px 14px;border-radius:8px;background:#fff7e7;color:#805f1c;font-size:11px;margin:12px 0}.error{background:#fff0f0;color:#a52e2e}.modal-bg{position:fixed;inset:0;background:#14283b80;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}.modal{width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:12px;box-shadow:0 20px 60px #13283b40}.modal-head,.modal-foot{padding:15px 19px;border-bottom:1px solid #edf1f4;display:flex;align-items:center;justify-content:space-between}.modal-foot{border:0;border-top:1px solid #edf1f4;justify-content:flex-end;gap:8px}.modal-head h2{font-size:15px;margin:0}.form{padding:18px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;font-size:10px;font-weight:700;color:#657587;margin-bottom:6px}input,select,textarea{width:100%;border:1px solid #dce5eb;border-radius:7px;padding:10px 11px;font:12px Inter;color:#34485a;background:white}textarea{min-height:75px;resize:vertical}.gps-row{display:flex;gap:8px;align-items:center}.gps-row input{flex:1}.gps-status{font-size:10px;color:#168e89;margin-top:5px}.photo-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.photo-preview img{width:76px;height:76px;object-fit:cover;border-radius:7px;border:1px solid #e3eaf0}.detail-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.detail-meta{font-size:11px;color:#7d8995;margin-top:5px}.evidence{display:flex;gap:7px;flex-wrap:wrap}.evidence a{color:#168e89}.hidden{display:none!important}
+@media(max-width:650px){body{padding:12px}.top{display:block}.top .actions{margin-top:13px}.top h1{font-size:21px}.form{grid-template-columns:1fr;padding:15px}.field.full{grid-column:auto}.panel-head{padding:14px}.modal-bg{padding:8px}.modal{max-height:calc(100vh - 16px)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="empty">Conectando con Geotracia…</div></div>
+<div id="modalRoot"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="../app/supabase-config.js"></script>
+<script src="inspeccion-global.js?v=1.1.0"></script>
+</body></html>
