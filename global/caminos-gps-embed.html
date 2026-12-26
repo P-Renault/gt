@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia · Caminos · Mapa y GPS</title></head><body>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geotracia Global · Caminos</title></head><body>
 <script>
 (async function(){
  'use strict';
@@ -95,7 +95,67 @@
    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
   })();
   </scr`+`ipt>`;
-  markup=markup.replace(/<\/body>/i,mover+'</body>');
+  const collapsibleMap=`<script id="geoGlobalCollapsibleMap">
+  (function(){
+   'use strict';
+   var installed=false;
+   function addControl(){
+    var content=document.querySelector('#content');
+    var layout=content&&content.querySelector('.geo-map-layout');
+    if(!content||!layout)return false;
+    var control=content.querySelector('.geo-global-map-toggle');
+    if(!control){
+     control=document.createElement('button');
+     control.type='button';
+     control.className='geo-global-map-toggle';
+     control.setAttribute('aria-controls','geoGlobalMapPanel');
+     control.setAttribute('aria-expanded','false');
+     control.innerHTML='<span class="geo-global-map-chevron" aria-hidden="true">⌄</span><span>Mostrar mapa</span>';
+     layout.id='geoGlobalMapPanel';
+     layout.parentNode.insertBefore(control,layout);
+     control.addEventListener('click',function(){
+      var expanded=control.getAttribute('aria-expanded')==='true';
+      setExpanded(!expanded);
+     });
+    }
+    if(!installed){
+     var style=document.createElement('style');
+     style.id='geoGlobalMapToggleStyles';
+     style.textContent='.geo-global-map-toggle{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px;padding:11px 16px;border:1px solid #cbdedb;border-radius:10px;background:#eaf7f5;color:#176e69;font:600 14px/1.3 inherit;cursor:pointer;transition:background .15s ease,border-color .15s ease}.geo-global-map-toggle:hover{background:#def1ee;border-color:#159b95}.geo-global-map-chevron{display:inline-block;font-size:22px;line-height:12px;transition:transform .18s ease}.geo-global-map-toggle[aria-expanded=true] .geo-global-map-chevron{transform:rotate(180deg)}.geo-map-layout.geo-global-map-is-collapsed{display:none!important}';
+     document.head.appendChild(style);installed=true;
+    }
+    layout.classList.add('geo-global-map-is-collapsed');
+    return true;
+   }
+   function setExpanded(expanded){
+    var content=document.querySelector('#content');
+    var layout=content&&content.querySelector('.geo-map-layout');
+    var control=content&&content.querySelector('.geo-global-map-toggle');
+    if(!layout||!control)return;
+    layout.classList.toggle('geo-global-map-is-collapsed',!expanded);
+    control.setAttribute('aria-expanded',expanded?'true':'false');
+    control.innerHTML='<span class="geo-global-map-chevron" aria-hidden="true">'+(expanded?'⌃':'⌄')+'</span><span>'+(expanded?'Ocultar mapa':'Mostrar mapa')+'</span>';
+    if(expanded){
+     window.dispatchEvent(new Event('resize'));
+     [80,250,600].forEach(function(ms){setTimeout(function(){
+      window.dispatchEvent(new Event('resize'));
+      if(window.L&&window.L.Map){document.querySelectorAll('.leaflet-container').forEach(function(el){
+       var map=el._leaflet_map||el._map;
+       if(map&&typeof map.invalidateSize==='function')map.invalidateSize({pan:false});
+      });}
+     },ms);});
+    }
+   }
+   function boot(){
+    addControl();
+    var root=document.querySelector('#content')||document.body;
+    new MutationObserver(function(){addControl();}).observe(root,{childList:true,subtree:true});
+    [100,350,800,1500].forEach(function(ms){setTimeout(addControl,ms);});
+   }
+   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+  })();
+  </scr`+`ipt>`;
+  markup=markup.replace(/<\/body>/i,mover+collapsibleMap+'</body>');
   document.open();document.write(markup);document.close();
  }catch(error){console.error('[GEOTRACIA GLOBAL GPS EMBED]',error);document.body.innerHTML='<main style="padding:24px;font:16px system-ui"><h2>No se pudo cargar Mapa y GPS</h2><p>'+String(error.message||error).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];})+'</p></main>';}
 })();
