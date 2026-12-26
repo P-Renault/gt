@@ -85,13 +85,101 @@
     // If the original markup changes, leave remaining controls visible rather than hiding them.
     return false;
    }
+    function installMapToggle(){
+     var content=document.querySelector('#content');
+     var layout=content&&content.querySelector('.geo-map-layout');
+     if(!content||!layout)return false;
+     var control=content.querySelector('.geo-global-map-toggle');
+     if(!control){
+      control=document.createElement('button');
+      control.type='button';
+      control.className='geo-global-map-toggle';
+      control.setAttribute('aria-controls','geoGlobalMapPanel');
+      control.setAttribute('aria-expanded','false');
+      control.innerHTML='<span class="geo-global-map-chevron" aria-hidden="true">⌄</span><span>Mostrar mapa</span>';
+      layout.id='geoGlobalMapPanel';
+      layout.parentNode.insertBefore(control,layout);
+      control.addEventListener('click',function(){
+       var expanded=control.getAttribute('aria-expanded')==='true';
+       var next=!expanded;
+       layout.classList.toggle('geo-global-map-is-collapsed',!next);
+       control.setAttribute('aria-expanded',next?'true':'false');
+       control.innerHTML='<span class="geo-global-map-chevron" aria-hidden="true">'+(next?'⌃':'⌄')+'</span><span>'+(next?'Ocultar mapa':'Mostrar mapa')+'</span>';
+       if(next){
+        window.dispatchEvent(new Event('resize'));
+        [100,300,650].forEach(function(ms){setTimeout(function(){
+         window.dispatchEvent(new Event('resize'));
+         document.querySelectorAll('.leaflet-container').forEach(function(el){
+          var map=el._leaflet_map||el._map;
+          if(map&&typeof map.invalidateSize==='function')map.invalidateSize({pan:false});
+         });
+        },ms);});
+       }
+      });
+     }
+     if(!document.getElementById('geoGlobalMapToggleStyles')){
+      var style=document.createElement('style');
+      style.id='geoGlobalMapToggleStyles';
+      style.textContent='.geo-global-map-toggle{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px;padding:11px 16px;border:1px solid #cbdedb;border-radius:10px;background:#eaf7f5;color:#176e69;font:600 14px/1.3 inherit;cursor:pointer}.geo-global-map-toggle:hover{background:#def1ee;border-color:#159b95}.geo-global-map-chevron{display:inline-block;font-size:22px;line-height:12px}.geo-map-layout.geo-global-map-is-collapsed{display:none!important}';
+      document.head.appendChild(style);
+     }
+     layout.classList.add('geo-global-map-is-collapsed');
+     return true;
+    }
+   function installRoadRegisterTable(){
+    var content=document.querySelector('#content');
+    var layout=content&&content.querySelector('.geo-map-layout');
+    if(!content||!layout)return false;
+    var tableSection=content.querySelector('#geoGlobalRoadRegister');
+    if(!tableSection){
+     tableSection=document.createElement('section');
+     tableSection.id='geoGlobalRoadRegister';
+     tableSection.className='panel geo-global-road-register';
+     tableSection.innerHTML='<div class="panel-head"><div><h2>Caminos registrados en el proyecto</h2><div class="sub">Listado de caminos asociados al proyecto activo.</div></div><button type="button" class="btn" data-road-register-refresh>↻ Actualizar</button></div><div class="panel-body"><div class="geo-global-road-table-wrap"><table class="geo-global-road-table"><thead><tr><th rowspan="3">RUTA N°</th><th rowspan="3">CÓDIGO</th><th rowspan="3">ROL</th><th rowspan="3">NOMBRE RUTA</th><th rowspan="3">MODALIDAD DE CONTRATACIÓN</th><th colspan="3">INICIO</th><th colspan="3">FIN</th></tr><tr><th rowspan="2">Km</th><th colspan="2">COORDENADAS</th><th rowspan="2">Km</th><th colspan="2">COORDENADAS</th></tr><tr><th>NORTE</th><th>ESTE</th><th>NORTE</th><th>ESTE</th></tr></thead><tbody data-road-register-body><tr><td colspan="11">Cargando caminos del proyecto…</td></tr></tbody></table></div><div class="geo-global-road-table-note" data-road-register-note></div></div>';
+     layout.insertAdjacentElement('afterend',tableSection);
+    }
+    if(!document.getElementById('geoGlobalRoadRegisterStyles')){
+     var style=document.createElement('style');style.id='geoGlobalRoadRegisterStyles';
+     style.textContent='.geo-global-road-register{margin-top:18px;min-width:0}.geo-global-road-table-wrap{width:100%;overflow-x:auto}.geo-global-road-table{width:100%;min-width:980px;border-collapse:collapse;font-size:12px;color:#263746}.geo-global-road-table th,.geo-global-road-table td{border:1px solid #cbd2d8;padding:9px 8px;text-align:center;vertical-align:middle}.geo-global-road-table thead th{background:#e7e7e7;color:#1f2933;font-weight:700;white-space:nowrap}.geo-global-road-table tbody tr:nth-child(even){background:#f7f9fa}.geo-global-road-table tbody td:nth-child(4){text-align:left;min-width:180px}.geo-global-road-table tbody td:nth-child(5){min-width:145px}.geo-global-road-table-note{margin-top:10px;color:#718096;font-size:12px}.geo-global-road-register .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}';
+     document.head.appendChild(style);
+    }
+    async function loadRows(){
+     var body=tableSection.querySelector('[data-road-register-body]'),note=tableSection.querySelector('[data-road-register-note]');
+     var params=new URLSearchParams(location.search),projectId=params.get('projectId'),orgId=params.get('organizationId');
+     if(!projectId){body.innerHTML='<tr><td colspan="11">No se identificó el proyecto activo.</td></tr>';return;}
+     var client=window.geoSupabase;
+     if(!client){body.innerHTML='<tr><td colspan="11">No se pudo conectar con Supabase.</td></tr>';return;}
+     body.innerHTML='<tr><td colspan="11">Cargando caminos del proyecto…</td></tr>';
+     try{
+      var query=client.from('roads').select('id,project_id,organization_id,code,name,road_role,contracting_modality,intervention_start_km,intervention_end_km,utm_zone,coordinate_system,attributes').eq('project_id',projectId).order('code',{ascending:true});
+      if(orgId)query=query.eq('organization_id',orgId);
+      var result=await query;
+      if(result.error)throw result.error;
+      var rows=result.data||[];
+      function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+      function val(v){return v==null||v===''?'—':esc(v)}
+      function attr(a,keys){for(var i=0;i<keys.length;i++){if(a&&a[keys[i]]!=null&&a[keys[i]]!=='')return a[keys[i]];}return null}
+      function km(v){return v==null||v===''?'—':Number(v).toLocaleString('es-CL',{minimumFractionDigits:3,maximumFractionDigits:3})}
+      function coord(a,keys){var v=attr(a,keys);return v==null?'—':Number(v).toLocaleString('es-CL',{maximumFractionDigits:3})}
+      if(!rows.length){body.innerHTML='<tr><td colspan="11">No hay caminos registrados en este proyecto.</td></tr>';note.textContent='';return;}
+      body.innerHTML=rows.map(function(r){var a=r.attributes||{};return '<tr><td>'+val(attr(a,['route_number','ruta_numero','route_no']))+'</td><td><b>'+val(r.code)+'</b></td><td>'+val(r.road_role||attr(a,['institutional_road_role','road_role']))+'</td><td>'+val(r.name)+'</td><td>'+val(r.contracting_modality||attr(a,['contracting_modality']))+'</td><td>'+km(r.intervention_start_km??attr(a,['km_start']))+'</td><td>'+coord(a,['start_northing_m','start_north'])+'</td><td>'+coord(a,['start_easting_m','start_east'])+'</td><td>'+km(r.intervention_end_km??attr(a,['km_end']))+'</td><td>'+coord(a,['end_northing_m','end_north'])+'</td><td>'+coord(a,['end_easting_m','end_east'])+'</td></tr>';}).join('');
+      var zone=rows.find(function(r){return r.utm_zone||r.attributes?.utm_zone;});
+      note.textContent=rows.length+' camino(s) asociado(s) al proyecto activo.'+(zone?' Coordenadas UTM · Huso '+(zone.utm_zone||zone.attributes.utm_zone)+' Sur.':' Se muestran coordenadas UTM cuando existen; de lo contrario, las coordenadas geográficas registradas.');
+     }catch(error){console.error('[GEOTRACIA GLOBAL ROAD REGISTER]',error);body.innerHTML='<tr><td colspan="11">No fue posible cargar los caminos. '+esc(error.message||error)+'</td></tr>';note.textContent='Verifica el acceso al proyecto y las políticas RLS.';}
+    }
+    var refresh=tableSection.querySelector('[data-road-register-refresh]');
+    if(refresh&&!refresh.dataset.bound){refresh.dataset.bound='1';refresh.addEventListener('click',loadRows);}
+    if(!tableSection.dataset.loaded){tableSection.dataset.loaded='1';loadRows();}
+    return true;
+   }
    function boot(){
     moveActions();
-
+     installMapToggle();
+     installRoadRegisterTable();
     var root=document.querySelector('#content')||document.body;
-    var observer=new MutationObserver(function(){moveActions();});
+    var observer=new MutationObserver(function(){moveActions();installRoadRegisterTable();});
     observer.observe(root,{childList:true,subtree:true});
-    [100,300,700,1400,2500].forEach(function(ms){setTimeout(moveActions,ms);});
+    [100,300,700,1400,2500].forEach(function(ms){setTimeout(function(){moveActions();installRoadRegisterTable();},ms);});
    }
    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
   })();
