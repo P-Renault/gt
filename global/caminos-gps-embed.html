@@ -18,6 +18,41 @@
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración segura.');
   appSource=appSource.replace(original,'active="mapa"');
   markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
+
+  // Reutilizar el controlador original de caminos y fijarlo al proyecto activo de Global.
+  const roadsScript=markup.match(/<script\s+src=["']roads\.js([^"']*)["']\s*><\/script>/i);
+  if(!roadsScript)throw new Error('No se encontró roads.js, controlador original de caminos.');
+  const roadsResponse=await fetch(new URL('roads.js'+roadsScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
+  if(!roadsResponse.ok)throw new Error('No se pudo cargar roads.js ('+roadsResponse.status+').');
+  let roadsSource=await roadsResponse.text();
+  const roadsStateOriginal="const S={org:null,projects:[],projectId:'',roads:[]";
+  const roadsStateGlobal="const S={org:null,projects:[],projectId:new URLSearchParams(location.search).get('projectId')||'',roads:[]";
+  if(!roadsSource.includes(roadsStateOriginal))throw new Error('La estructura de roads.js cambió; no se puede asociar el mapa al proyecto activo con seguridad.');
+  roadsSource=roadsSource.replace(roadsStateOriginal,roadsStateGlobal);
+  const orgQueryOriginal="let memberQuery=c.from('members').select('organization_id,role,organizations(id,name)').eq('user_id',u.user.id).eq('active',true);";
+  const orgQueryGlobal=orgQueryOriginal+"const expectedOrgId=new URLSearchParams(location.search).get('organizationId');if(expectedOrgId)memberQuery=memberQuery.eq('organization_id',expectedOrgId);";
+  if(!roadsSource.includes(orgQueryOriginal))throw new Error('No se encontró el filtro de organización en roads.js.');
+  roadsSource=roadsSource.replace(orgQueryOriginal,orgQueryGlobal);
+  const contextOrgOriginal="const {data:mm,error:me}=await c.from('members').select('organization_id,role,organizations(id,name)').eq('user_id',u.user.id).eq('active',true).limit(1);";
+  const contextOrgGlobal="let memberQuery=c.from('members').select('organization_id,role,organizations(id,name)').eq('user_id',u.user.id).eq('active',true);const expectedOrgId=new URLSearchParams(location.search).get('organizationId');if(expectedOrgId)memberQuery=memberQuery.eq('organization_id',expectedOrgId);const {data:mm,error:me}=await memberQuery.limit(1);";
+  if(!roadsSource.includes(contextOrgOriginal))throw new Error('No se encontró el contexto de organización de roads.js.');
+  roadsSource=roadsSource.replace(contextOrgOriginal,contextOrgGlobal);
+  markup=markup.replace(roadsScript[0],'<script>\n'+roadsSource+'\n</scr'+'ipt>');
+
+  // Los controladores cartográficos deben instalar sus hooks antes de crear el mapa Leaflet.
+  const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
+  if(!v11Script)throw new Error('No se encontró el controlador original de selección vial.');
+  const [v08Response,v11Response]=await Promise.all([
+   fetch(new URL('map-gps-v08-oficial.js',appBase),{credentials:'same-origin',cache:'no-store'}),
+   fetch(new URL('map-gps-v11-osm-longitud.js'+v11Script[1],appBase),{credentials:'same-origin',cache:'no-store'})
+  ]);
+  if(!v08Response.ok)throw new Error('No se pudo cargar el selector de capas MOP ('+v08Response.status+').');
+  if(!v11Response.ok)throw new Error('No se pudo cargar la selección vial ('+v11Response.status+').');
+  const [v08Source,v11Source]=await Promise.all([v08Response.text(),v11Response.text()]);
+  // Se guardan los controladores para insertarlos inmediatamente antes de map-gps.js.
+  markup=markup.replace(v11Script[0],'');
+  markup=markup.replace('</head>','<link rel="stylesheet" href="'+new URL('map-gps-v11-osm-longitud.css?v=3.6-global-layers',appBase).href+'"><style id="geoGlobalLayerControlFix">.geo-official-layer-control,.geo-national-layer-control,.geo-v13-control{z-index:950!important}.geo-official-layer-control{margin-top:8px!important}.geo-national-layer-control{margin-top:8px!important}.geo-v13-control{margin-top:8px!important}</style></head>');
+
   const gpsScript=markup.match(/<script\s+src=["']map-gps\.js([^"']*)["']\s*><\/script>/i);
   if(!gpsScript)throw new Error('No se encontró map-gps.js en el HTML original.');
   const gpsResponse=await fetch(new URL('map-gps.js'+gpsScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
@@ -26,7 +61,7 @@
   const heading='<div class=\"heading\"><div><div class=\"eyebrow\">GEOTRACIA / MAPA Y GPS</div><h1>Mapa y GPS</h1><p>Explora el territorio, visualiza tu posición y registra puntos geográficos.</p></div></div>';
   if(!gpsSource.includes(heading))throw new Error('No se encontró el encabezado esperado en map-gps.js; se cancela la modificación.');
   gpsSource=gpsSource.replace(heading,'');
-  markup=markup.replace(gpsScript[0],'<script>\n'+gpsSource+'\n</scr'+'ipt>');
+  markup=markup.replace(gpsScript[0],'<script>\n'+v08Source+'\n</scr'+'ipt>\n<script>\n'+v11Source+'\n</scr'+'ipt>\n<script>\n'+gpsSource+'\n</scr'+'ipt>');
   const mover=`<script id="geoGlobalMoveGpsActions">
   (function(){
    'use strict';
