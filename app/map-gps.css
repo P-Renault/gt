@@ -9,3 +9,5 @@
 .geo-map-gps-view .geo-explorer-map-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;margin-left:auto}
 .geo-map-gps-view .geo-explorer-map-actions .btn{white-space:nowrap;min-height:38px}
 @media(max-width:760px){.geo-map-gps-view .geo-explorer-map-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;margin-left:0}.geo-map-gps-view .geo-explorer-map-actions .btn{flex:1 1 auto}}
+
+.geo-map-gps-view .geo-map-toggle{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;margin:10px 0 12px;padding:10px 14px;border:1px solid #cbdedb;border-radius:9px;background:#eaf7f5;color:#176e69;font:600 12px Manrope,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}.geo-map-gps-view .geo-map-toggle:hover{background:#def1ee;border-color:#159b95}.geo-map-gps-view .geo-map-toggle-icon{font-size:19px;line-height:1}.geo-map-gps-view .geo-map-canvas-panel[hidden]{display:none!important}.geo-map-gps-view .geo-map-canvas-panel:not([hidden]){display:block}
