@@ -8,7 +8,6 @@
   const response=await fetch(new URL('index.html',appBase),{credentials:'same-origin',cache:'no-store'});
   if(!response.ok)throw new Error('No se pudo cargar Geotracia original ('+response.status+').');
   let markup=await response.text();
-  // Cargar fuentes transformadas como recursos JS Blob para evitar alteraciones del parser HTML en scripts inline.
   const jsResource=source=>'<script src="'+URL.createObjectURL(new Blob([source],{type:'text/javascript'}))+'"><\/script>';
   markup=markup.replace(/<head([^>]*)>/i,'<head$1><base href="'+appBase.href+'">');
   const appScript=markup.match(/<script\s+src=["']app\.js([^"']*)["']\s*><\/script>/i);
@@ -31,7 +30,7 @@
   const roadsStateGlobal="const S={org:null,projects:[],projectId:new URLSearchParams(location.search).get('projectId')||'',roads:[]";
   if(!roadsSource.includes(roadsStateOriginal))throw new Error('La estructura de roads.js cambió; no se puede asociar el mapa al proyecto activo con seguridad.');
   roadsSource=roadsSource.replace(roadsStateOriginal,roadsStateGlobal);
-  // roads.js de esta versión ya filtra la organización en load(); no volver a inyectar expectedOrgId.
+  // La versión de producción ya filtra organizationId dentro de load(); no duplicar expectedOrgId.
   const contextOrgOriginal="const {data:mm,error:me}=await c.from('members').select('organization_id,role,organizations(id,name)').eq('user_id',u.user.id).eq('active',true).limit(1);";
   const contextOrgGlobal="let memberQuery=c.from('members').select('organization_id,role,organizations(id,name)').eq('user_id',u.user.id).eq('active',true);const expectedOrgId=new URLSearchParams(location.search).get('organizationId');if(expectedOrgId)memberQuery=memberQuery.eq('organization_id',expectedOrgId);const {data:mm,error:me}=await memberQuery.limit(1);";
   if(!roadsSource.includes(contextOrgOriginal))throw new Error('No se encontró el contexto de organización de roads.js.');
@@ -57,6 +56,10 @@
   const gpsResponse=await fetch(new URL('map-gps.js'+gpsScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
   if(!gpsResponse.ok)throw new Error('No se pudo cargar map-gps.js ('+gpsResponse.status+').');
   let gpsSource=await gpsResponse.text();
+  const addRoadActiveGuard='let a=e.target.closest("[data-gmap]");if(a&&S.active){';
+  const addRoadActiveGuardFixed='let a=e.target.closest("[data-gmap]");if(a&&(S.active||a.dataset.gmap==="add-road")){';
+  if(!gpsSource.includes(addRoadActiveGuard))throw new Error('No se encontró la condición de activación del controlador cartográfico.');
+  gpsSource=gpsSource.replace(addRoadActiveGuard,addRoadActiveGuardFixed);
   // Robustecer el botón Agregar camino: esperar al controlador original y exponer errores de preparación.
   const addRoadOriginal=`if(typeof open!=="function"){b.disabled=false;toast("El formulario de caminos no está disponible. Recarga la aplicación e inténtalo nuevamente.");return}Promise.resolve(open()).then(ok=>{if(ok===false)toast("No fue posible abrir el formulario de registro de camino.")}).catch(err=>{console.error("[GEOTRACIA] Error al abrir Agregar camino:",err);toast(err?.message||"No fue posible abrir el formulario de camino.")}).finally(()=>{b.disabled=false});return`;
   const addRoadReplacement=`(async function(){try{var opener=null;for(var attempt=0;attempt<30;attempt++){opener=window.__geoGlobalOpenNewRoad;if(typeof opener==="function")break;await new Promise(function(resolve){setTimeout(resolve,100)});}if(typeof opener!=="function")throw new Error("El controlador original de caminos no registró la acción.");var result=await opener();if(result===false)throw new Error("No se pudo preparar el formulario. Revisa la sesión, organización y permisos del proyecto.");}catch(err){console.error("[GEOTRACIA GLOBAL] Agregar camino:",err);var status=document.getElementById("geoMapStatus");if(status){status.classList.add("is-error");status.textContent=err&&err.message?err.message:"No fue posible abrir el formulario de camino.";}else{alert(err&&err.message?err.message:"No fue posible abrir el formulario de camino.");}}finally{b.disabled=false;}})();return`;
@@ -89,47 +92,6 @@
     // If the original markup changes, leave remaining controls visible rather than hiding them.
     return false;
    }
-    function installMapToggle(){
-     var content=document.querySelector('#content');
-     var layout=content&&content.querySelector('.geo-map-layout');
-     if(!content||!layout)return false;
-     var control=content.querySelector('.geo-global-map-toggle');
-     if(!control){
-      control=document.createElement('button');
-      control.type='button';
-      control.className='geo-global-map-toggle';
-      control.setAttribute('aria-controls','geoGlobalMapPanel');
-      control.setAttribute('aria-expanded','false');
-      control.innerHTML='<span class="geo-global-map-chevron" aria-hidden="true">⌄</span><span>Mostrar mapa</span>';
-      layout.id='geoGlobalMapPanel';
-      layout.parentNode.insertBefore(control,layout);
-      control.addEventListener('click',function(){
-       var expanded=control.getAttribute('aria-expanded')==='true';
-       var next=!expanded;
-       layout.classList.toggle('geo-global-map-is-collapsed',!next);
-       control.setAttribute('aria-expanded',next?'true':'false');
-       control.innerHTML='<span class="geo-global-map-chevron" aria-hidden="true">'+(next?'⌃':'⌄')+'</span><span>'+(next?'Ocultar mapa':'Mostrar mapa')+'</span>';
-       if(next){
-        window.dispatchEvent(new Event('resize'));
-        [100,300,650].forEach(function(ms){setTimeout(function(){
-         window.dispatchEvent(new Event('resize'));
-         document.querySelectorAll('.leaflet-container').forEach(function(el){
-          var map=el._leaflet_map||el._map;
-          if(map&&typeof map.invalidateSize==='function')map.invalidateSize({pan:false});
-         });
-        },ms);});
-       }
-      });
-     }
-     if(!document.getElementById('geoGlobalMapToggleStyles')){
-      var style=document.createElement('style');
-      style.id='geoGlobalMapToggleStyles';
-      style.textContent='.geo-global-map-toggle{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px;padding:11px 16px;border:1px solid #cbdedb;border-radius:10px;background:#eaf7f5;color:#176e69;font:600 14px/1.3 inherit;cursor:pointer}.geo-global-map-toggle:hover{background:#def1ee;border-color:#159b95}.geo-global-map-chevron{display:inline-block;font-size:22px;line-height:12px}.geo-map-layout.geo-global-map-is-collapsed{display:none!important}';
-      document.head.appendChild(style);
-     }
-     layout.classList.add('geo-global-map-is-collapsed');
-     return true;
-    }
    function installRoadRegisterTable(){
     var content=document.querySelector('#content');
     var layout=content&&content.querySelector('.geo-map-layout');
@@ -178,7 +140,6 @@
    }
    function boot(){
     moveActions();
-     installMapToggle();
      installRoadRegisterTable();
     var root=document.querySelector('#content')||document.body;
     var observer=new MutationObserver(function(){moveActions();installRoadRegisterTable();});
