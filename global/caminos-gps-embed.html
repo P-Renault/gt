@@ -58,6 +58,11 @@
   const gpsResponse=await fetch(new URL('map-gps.js'+gpsScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
   if(!gpsResponse.ok)throw new Error('No se pudo cargar map-gps.js ('+gpsResponse.status+').');
   let gpsSource=await gpsResponse.text();
+  // Robustecer el botón Agregar camino: esperar al controlador original y exponer errores de preparación.
+  const addRoadOriginal=`if(typeof open!=="function"){b.disabled=false;toast("El formulario de caminos no está disponible. Recarga la aplicación e inténtalo nuevamente.");return}Promise.resolve(open()).then(ok=>{if(ok===false)toast("No fue posible abrir el formulario de registro de camino.")}).catch(err=>{console.error("[GEOTRACIA] Error al abrir Agregar camino:",err);toast(err?.message||"No fue posible abrir el formulario de camino.")}).finally(()=>{b.disabled=false});return`;
+  const addRoadReplacement=`(async function(){try{var opener=null;for(var attempt=0;attempt<30;attempt++){opener=window.__geoGlobalOpenNewRoad;if(typeof opener==="function")break;await new Promise(function(resolve){setTimeout(resolve,100)});}if(typeof opener!=="function")throw new Error("El controlador original de caminos no registró la acción.");var result=await opener();if(result===false)throw new Error("No se pudo preparar el formulario. Revisa la sesión, organización y permisos del proyecto.");}catch(err){console.error("[GEOTRACIA GLOBAL] Agregar camino:",err);var status=document.getElementById("geoMapStatus");if(status){status.classList.add("is-error");status.textContent=err&&err.message?err.message:"No fue posible abrir el formulario de camino.";}else{alert(err&&err.message?err.message:"No fue posible abrir el formulario de camino.");}}finally{b.disabled=false;}})();return`;
+  if(!gpsSource.includes(addRoadOriginal))throw new Error('No se encontró el controlador original del botón Agregar camino.');
+  gpsSource=gpsSource.replace(addRoadOriginal,addRoadReplacement);
   const heading='<div class=\"heading\"><div><div class=\"eyebrow\">GEOTRACIA / MAPA Y GPS</div><h1>Mapa y GPS</h1><p>Explora el territorio, visualiza tu posición y registra puntos geográficos.</p></div></div>';
   if(!gpsSource.includes(heading))throw new Error('No se encontró el encabezado esperado en map-gps.js; se cancela la modificación.');
   gpsSource=gpsSource.replace(heading,'');
