@@ -8,6 +8,8 @@
   const response=await fetch(new URL('index.html',appBase),{credentials:'same-origin',cache:'no-store'});
   if(!response.ok)throw new Error('No se pudo cargar Geotracia original ('+response.status+').');
   let markup=await response.text();
+  // Cargar fuentes transformadas como recursos JS Blob para evitar alteraciones del parser HTML en scripts inline.
+  const jsResource=source=>'<script src="'+URL.createObjectURL(new Blob([source],{type:'text/javascript'}))+'"><\/script>';
   markup=markup.replace(/<head([^>]*)>/i,'<head$1><base href="'+appBase.href+'">');
   const appScript=markup.match(/<script\s+src=["']app\.js([^"']*)["']\s*><\/script>/i);
   if(!appScript)throw new Error('No se encontró app.js en el HTML original.');
@@ -17,7 +19,7 @@
   const original='active=(localStorage.getItem("geotracia.inventory.cameraPending")==="1"||(!navigator.onLine&&localStorage.getItem("geotracia.lastModule")==="inventario"))?"inventario":"dashboard"';
   if(!appSource.includes(original))throw new Error('La inicialización de app.js cambió; se cancela la integración segura.');
   appSource=appSource.replace(original,'active="mapa"');
-  markup=markup.replace(appScript[0],'<script>\n'+appSource+'\n</scr'+'ipt>');
+  markup=markup.replace(appScript[0],jsResource(appSource));
 
   // Reutilizar el controlador original de caminos y fijarlo al proyecto activo de Global.
   const roadsScript=markup.match(/<script\s+src=["']roads\.js([^"']*)["']\s*><\/script>/i);
@@ -29,15 +31,12 @@
   const roadsStateGlobal="const S={org:null,projects:[],projectId:new URLSearchParams(location.search).get('projectId')||'',roads:[]";
   if(!roadsSource.includes(roadsStateOriginal))throw new Error('La estructura de roads.js cambió; no se puede asociar el mapa al proyecto activo con seguridad.');
   roadsSource=roadsSource.replace(roadsStateOriginal,roadsStateGlobal);
-  const orgQueryOriginal="let memberQuery=c.from('members').select('organization_id,role,organizations(id,name)').eq('user_id',u.user.id).eq('active',true);";
-  const orgQueryGlobal=orgQueryOriginal+"const expectedOrgId=new URLSearchParams(location.search).get('organizationId');if(expectedOrgId)memberQuery=memberQuery.eq('organization_id',expectedOrgId);";
-  if(!roadsSource.includes(orgQueryOriginal))throw new Error('No se encontró el filtro de organización en roads.js.');
-  roadsSource=roadsSource.replace(orgQueryOriginal,orgQueryGlobal);
+  // roads.js de esta versión ya filtra la organización en load(); no volver a inyectar expectedOrgId.
   const contextOrgOriginal="const {data:mm,error:me}=await c.from('members').select('organization_id,role,organizations(id,name)').eq('user_id',u.user.id).eq('active',true).limit(1);";
   const contextOrgGlobal="let memberQuery=c.from('members').select('organization_id,role,organizations(id,name)').eq('user_id',u.user.id).eq('active',true);const expectedOrgId=new URLSearchParams(location.search).get('organizationId');if(expectedOrgId)memberQuery=memberQuery.eq('organization_id',expectedOrgId);const {data:mm,error:me}=await memberQuery.limit(1);";
   if(!roadsSource.includes(contextOrgOriginal))throw new Error('No se encontró el contexto de organización de roads.js.');
   roadsSource=roadsSource.replace(contextOrgOriginal,contextOrgGlobal);
-  markup=markup.replace(roadsScript[0],'<script>\n'+roadsSource+'\n</scr'+'ipt>');
+  markup=markup.replace(roadsScript[0],jsResource(roadsSource));
 
   // Los controladores cartográficos deben instalar sus hooks antes de crear el mapa Leaflet.
   const v11Script=markup.match(/<script\s+src=["']map-gps-v11-osm-longitud\.js([^"']*)["']\s*><\/script>/i);
@@ -58,12 +57,6 @@
   const gpsResponse=await fetch(new URL('map-gps.js'+gpsScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
   if(!gpsResponse.ok)throw new Error('No se pudo cargar map-gps.js ('+gpsResponse.status+').');
   let gpsSource=await gpsResponse.text();
-  // En Global el módulo puede conservar S.active=false aunque el iframe esté visible.
-  // Permitir específicamente Agregar camino sin relajar la activación de los demás controles.
-  const addRoadActiveGuard='let a=e.target.closest("[data-gmap]");if(a&&S.active){';
-  const addRoadActiveGuardFixed='let a=e.target.closest("[data-gmap]");if(a&&(S.active||a.dataset.gmap==="add-road")){';
-  if(!gpsSource.includes(addRoadActiveGuard))throw new Error('No se encontró la condición de activación del controlador cartográfico.');
-  gpsSource=gpsSource.replace(addRoadActiveGuard,addRoadActiveGuardFixed);
   // Robustecer el botón Agregar camino: esperar al controlador original y exponer errores de preparación.
   const addRoadOriginal=`if(typeof open!=="function"){b.disabled=false;toast("El formulario de caminos no está disponible. Recarga la aplicación e inténtalo nuevamente.");return}Promise.resolve(open()).then(ok=>{if(ok===false)toast("No fue posible abrir el formulario de registro de camino.")}).catch(err=>{console.error("[GEOTRACIA] Error al abrir Agregar camino:",err);toast(err?.message||"No fue posible abrir el formulario de camino.")}).finally(()=>{b.disabled=false});return`;
   const addRoadReplacement=`(async function(){try{var opener=null;for(var attempt=0;attempt<30;attempt++){opener=window.__geoGlobalOpenNewRoad;if(typeof opener==="function")break;await new Promise(function(resolve){setTimeout(resolve,100)});}if(typeof opener!=="function")throw new Error("El controlador original de caminos no registró la acción.");var result=await opener();if(result===false)throw new Error("No se pudo preparar el formulario. Revisa la sesión, organización y permisos del proyecto.");}catch(err){console.error("[GEOTRACIA GLOBAL] Agregar camino:",err);var status=document.getElementById("geoMapStatus");if(status){status.classList.add("is-error");status.textContent=err&&err.message?err.message:"No fue posible abrir el formulario de camino.";}else{alert(err&&err.message?err.message:"No fue posible abrir el formulario de camino.");}}finally{b.disabled=false;}})();return`;
@@ -72,7 +65,7 @@
   const heading='<div class=\"heading\"><div><div class=\"eyebrow\">GEOTRACIA / MAPA Y GPS</div><h1>Mapa y GPS</h1><p>Explora el territorio, visualiza tu posición y registra puntos geográficos.</p></div></div>';
   if(!gpsSource.includes(heading))throw new Error('No se encontró el encabezado esperado en map-gps.js; se cancela la modificación.');
   gpsSource=gpsSource.replace(heading,'');
-  markup=markup.replace(gpsScript[0],'<script>\n'+v08Source+'\n</scr'+'ipt>\n<script>\n'+v11Source+'\n</scr'+'ipt>\n<script>\n'+gpsSource+'\n</scr'+'ipt>');
+  markup=markup.replace(gpsScript[0],jsResource(v08Source)+'\n'+jsResource(v11Source)+'\n'+jsResource(gpsSource));
   const mover=`<script id="geoGlobalMoveGpsActions">
   (function(){
    'use strict';
