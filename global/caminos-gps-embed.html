@@ -58,27 +58,17 @@
   const gpsResponse=await fetch(new URL('map-gps.js'+gpsScript[1],appBase),{credentials:'same-origin',cache:'no-store'});
   if(!gpsResponse.ok)throw new Error('No se pudo cargar map-gps.js ('+gpsResponse.status+').');
   let gpsSource=await gpsResponse.text();
-  // Conectar Agregar camino con el controlador original de roads.js.
-  // La versión original actual usa window.__geoGlobalOpenNewRoad; versiones previas
-  // declaraban open() localmente. Se soportan ambas sin alterar el formulario.
-  const addRoadPatterns = [
-    /const b=a;b\.disabled=true;const open=window\.__geoGlobalOpenNewRoad;if\(typeof open!=="function"\)\{b\.disabled=false;toast\("El formulario de caminos no está disponible\. Recarga la aplicación e inténtalo nuevamente\."\);return\}Promise\.resolve\(open\(\)\)\.then\(ok=>\{if\(ok===false\)toast\("No fue posible abrir el formulario de registro de camino\."\)\}\)\.catch\(err=>\{console\.error\("\[GEOTRACIA\] Error al abrir Agregar camino:",err\);toast\(err\?\.message\|\|"No fue posible abrir el formulario de camino\."\)\}\)\.finally\(\(\)=>\{b\.disabled=false\}\);return/,
-    /const b=a;b\.disabled=true;const open=window\.__geoGlobalOpenNewRoad;if\(typeof open!=="function"\)\{b\.disabled=false;toast\("El formulario de caminos no está disponible\. Recarga la aplicación e inténtalo nuevamente\."\);return\}Promise\.resolve\(open\(\)\)\.then\(ok=>\{if\(ok===false\)toast\("No fue posible abrir el formulario de registro de camino\."\)\}\)\.catch\(err=>\{console\.error\("\[GEOTRACIA\] Error al abrir Agregar camino:",err\);toast\(err\?\.message\|\|"No fue posible abrir el formulario de camino\."\)\}\)\.finally\(\(\)=>\{b\.disabled=false\}\);return/
-  ];
-  const addRoadReplacement = `const b=a;b.disabled=true;(async()=>{try{let opener=null;for(let attempt=0;attempt<40;attempt++){opener=window.__geoGlobalOpenNewRoad;if(typeof opener==="function")break;await new Promise(resolve=>setTimeout(resolve,100));}if(typeof opener!=="function")throw new Error("El controlador original roads.js no registró la acción después de 4 segundos. Revisa errores de carga en consola.");const opened=await opener();if(opened!==true)throw new Error("El controlador original no pudo abrir el formulario. Comprueba la sesión y el proyecto activo.");}catch(err){console.error("[GEOTRACIA GLOBAL] Error al abrir formulario de camino:",err);toast(err&&err.message?err.message:"No fue posible abrir el formulario de camino.");}finally{b.disabled=false;}})();return`;
-  let addRoadPatched = false;
-  for (const pattern of addRoadPatterns) {
-    if (pattern.test(gpsSource)) {
-      gpsSource = gpsSource.replace(pattern, addRoadReplacement);
-      addRoadPatched = true;
-      break;
-    }
-  }
-  // Si la versión de map-gps.js ya delega directamente al puente, no insertar
-  // un segundo controlador; validar que la delegación exista.
-  if (!addRoadPatched && !gpsSource.includes('window.__geoGlobalOpenNewRoad')) {
-    throw new Error('No se encontró la acción Agregar camino en map-gps.js; no se modifica el módulo.');
-  }
+  // En Global el módulo puede conservar S.active=false aunque el iframe esté visible.
+  // Permitir específicamente Agregar camino sin relajar la activación de los demás controles.
+  const addRoadActiveGuard='let a=e.target.closest("[data-gmap]");if(a&&S.active){';
+  const addRoadActiveGuardFixed='let a=e.target.closest("[data-gmap]");if(a&&(S.active||a.dataset.gmap==="add-road")){';
+  if(!gpsSource.includes(addRoadActiveGuard))throw new Error('No se encontró la condición de activación del controlador cartográfico.');
+  gpsSource=gpsSource.replace(addRoadActiveGuard,addRoadActiveGuardFixed);
+  // Robustecer el botón Agregar camino: esperar al controlador original y exponer errores de preparación.
+  const addRoadOriginal=`if(typeof open!=="function"){b.disabled=false;toast("El formulario de caminos no está disponible. Recarga la aplicación e inténtalo nuevamente.");return}Promise.resolve(open()).then(ok=>{if(ok===false)toast("No fue posible abrir el formulario de registro de camino.")}).catch(err=>{console.error("[GEOTRACIA] Error al abrir Agregar camino:",err);toast(err?.message||"No fue posible abrir el formulario de camino.")}).finally(()=>{b.disabled=false});return`;
+  const addRoadReplacement=`(async function(){try{var opener=null;for(var attempt=0;attempt<30;attempt++){opener=window.__geoGlobalOpenNewRoad;if(typeof opener==="function")break;await new Promise(function(resolve){setTimeout(resolve,100)});}if(typeof opener!=="function")throw new Error("El controlador original de caminos no registró la acción.");var result=await opener();if(result===false)throw new Error("No se pudo preparar el formulario. Revisa la sesión, organización y permisos del proyecto.");}catch(err){console.error("[GEOTRACIA GLOBAL] Agregar camino:",err);var status=document.getElementById("geoMapStatus");if(status){status.classList.add("is-error");status.textContent=err&&err.message?err.message:"No fue posible abrir el formulario de camino.";}else{alert(err&&err.message?err.message:"No fue posible abrir el formulario de camino.");}}finally{b.disabled=false;}})();return`;
+  if(!gpsSource.includes(addRoadOriginal))throw new Error('No se encontró el controlador original del botón Agregar camino.');
+  gpsSource=gpsSource.replace(addRoadOriginal,addRoadReplacement);
   const heading='<div class=\"heading\"><div><div class=\"eyebrow\">GEOTRACIA / MAPA Y GPS</div><h1>Mapa y GPS</h1><p>Explora el territorio, visualiza tu posición y registra puntos geográficos.</p></div></div>';
   if(!gpsSource.includes(heading))throw new Error('No se encontró el encabezado esperado en map-gps.js; se cancela la modificación.');
   gpsSource=gpsSource.replace(heading,'');
