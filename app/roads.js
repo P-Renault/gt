@@ -81,6 +81,11 @@ async function ensureRoadContext(){
  if(!S.projectId)throw Error('Crea un proyecto antes de agregar caminos desde RVI.');
 }
 
+// Publicar el puente de Global inmediatamente después de disponer del contexto y
+// antes de inicializar listeners/mapas que puedan fallar por dependencias externas.
+window.__geoGlobalRoadsControllerReady=true;
+window.__geoGlobalOpenNewRoad=async function(){try{await ensureRoadContext();S.pendingRoadSource=null;roadDialog(null,null);return true;}catch(error){toast(errMsg(error));console.error('[GEOTRACIA] No se pudo abrir el formulario Agregar camino:',error);return false;}};
+
 // Captura de trazado vial del operador: puntos GPS, clics en mapa o coordenadas pegadas.
 // La geometría capturada se conserva como referencia y se usa como geom al crear/actualizar el camino.
 const ROAD_CAPTURE={points:[],map:null,line:null,markers:[],watchId:null,recording:false,method:'manual',mapClickHandler:null};
