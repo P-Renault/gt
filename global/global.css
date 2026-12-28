@@ -85,3 +85,32 @@
 .global-road-register-table tbody td:nth-child(4){min-width:0;overflow-wrap:anywhere}
 .global-road-register-table tbody td:nth-child(5){min-width:0;overflow-wrap:anywhere}
 @media(max-width:1100px){.global-road-register-table{min-width:820px}.global-road-rebuild-button span{display:none}.global-road-register-table th:nth-last-child(2),.global-road-register-table th:last-child{width:42px}.global-road-register-table .global-road-edit-cell,.global-road-register-table .global-road-rebuild-cell{width:42px;min-width:42px}}
+
+/* Ajuste de ancho: tabla completa visible sin desplazamiento horizontal. */
+.global-road-register-wrap{width:100%;max-width:100%;overflow-x:hidden}
+.global-road-register-table{width:100%;min-width:0!important;max-width:100%;table-layout:fixed}
+.global-road-register-table col.gr-col-route{width:4%}
+.global-road-register-table col.gr-col-code{width:6%}
+.global-road-register-table col.gr-col-role{width:4.5%}
+.global-road-register-table col.gr-col-name{width:11%}
+.global-road-register-table col.gr-col-mode{width:10%}
+.global-road-register-table col.gr-col-start-km{width:6.5%}
+.global-road-register-table col.gr-col-start-north{width:8%}
+.global-road-register-table col.gr-col-start-east{width:7.5%}
+.global-road-register-table col.gr-col-end-km{width:6.5%}
+.global-road-register-table col.gr-col-end-north{width:8%}
+.global-road-register-table col.gr-col-end-east{width:7.5%}
+.global-road-register-table col.gr-col-edit{width:5%}
+.global-road-register-table col.gr-col-rebuild{width:10%}
+.global-road-register-table th,.global-road-register-table td{padding:5px 3px;font-size:10px;overflow-wrap:anywhere}
+.global-road-register-table tbody td:nth-child(1),.global-road-register-table tbody td:nth-child(2),.global-road-register-table tbody td:nth-child(3){white-space:nowrap}
+.global-road-register-table .global-road-edit-cell,.global-road-register-table .global-road-rebuild-cell{width:auto;min-width:0;padding:3px}
+.global-road-rebuild-button{max-width:100%;padding:4px 3px;gap:3px;font-size:9px}
+.global-road-rebuild-button span{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1100px){
+ .global-road-register-table th,.global-road-register-table td{padding:4px 2px;font-size:9px}
+ .global-road-register-table col.gr-col-route{width:3.5%}
+ .global-road-register-table col.gr-col-role{width:4%}
+ .global-road-register-table col.gr-col-rebuild{width:9%}
+ .global-road-register-table .global-road-edit-cell,.global-road-register-table .global-road-rebuild-cell{width:auto;min-width:0}
+}
