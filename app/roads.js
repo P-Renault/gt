@@ -276,7 +276,7 @@ function roadRebuildSeedFromAttributes(road){
  const slat=num(a.start_latitude??a.start_north),slng=num(a.start_longitude??a.start_east);
  const elat=num(a.end_latitude??a.end_north),elng=num(a.end_longitude??a.end_east);
  if([slat,slng,elat,elng].some(v=>v===null)||Math.abs(slat)>90||Math.abs(elat)>90||Math.abs(slng)>180||Math.abs(elng)>180) throw new Error('El camino no tiene coordenadas geográficas válidas en sus atributos. Guarda primero las coordenadas de inicio y fin.');
- return {type:'LineString',coordinates:[[slng,slat],[elng,elat]]};
+ return {type:'MultiLineString',coordinates:[[[slng,slat],[elng,elat]]]};
 }
 function roadExpectedLengthMeters(road){
  const a=road?.attributes||{};
@@ -325,7 +325,7 @@ async function saveRoad(){
  const b=$('[data-road-action="save-road"]');if(b?.dataset.busy==='1')return;if(b){b.disabled=true;b.dataset.busy='1';b.textContent='Guardando y reconstruyendo…';}
  let insertedId=null,reconstructionApplied=false;
  try{
-  const coordinateSeed={type:'LineString',coordinates:[[geographicStart[1],geographicStart[0]],[geographicEnd[1],geographicEnd[0]]]};
+  const coordinateSeed={type:'MultiLineString',coordinates:[[[geographicStart[1],geographicStart[0]],[geographicEnd[1],geographicEnd[0]]]]};
   if(S.editRoad){
    const {error}=await c.from('roads').update({code:payload.code,name:payload.name,road_type:payload.road_type,surface_type:payload.surface_type,length_m:null,geom:coordinateSeed,attributes:payload.attributes,road_role:payload.road_role,contracting_modality:payload.contracting_modality,road_network_type:payload.road_network_type,intervention_start_km:payload.intervention_start_km,intervention_end_km:payload.intervention_end_km,updated_at:new Date().toISOString()}).eq('id',S.editRoad).eq('organization_id',S.org.id).eq('project_id',S.projectId);
    if(error)throw error;insertedId=S.editRoad;
