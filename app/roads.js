@@ -270,6 +270,28 @@ ${field('Longitud geométrica (km)','grLength',len,'Ej. 5,000 km · se calcula d
 ${src?`<input type="hidden" id="grSourceIdHidden" value="${esc(sourceId)}"><input type="hidden" id="grSourceGeometry" value="${esc(geom)}"><input type="hidden" id="grSourceAttributes" value="${esc(JSON.stringify(src.attributes||{}))}"><div class="note full">Se guardará en el proyecto activo con la geometría original de RVI. El ID de origen se conservará separado del código interno. Los datos institucionales se guardarán en los atributos del camino, sin eliminar los campos existentes.</div>`:`<div class="note full">El código debe ser único dentro del proyecto. Los datos institucionales se guardarán en los atributos del camino, sin eliminar los campos existentes.</div>`}</form>`, `<button class="btn" data-close>Cancelar</button><button class="btn primary" data-road-action="save-road">${r?'Guardar cambios':'Crear camino'}</button>`);
 setTimeout(()=>{updateCoordinateMode();roadCaptureInitMap()},180)}
 function segmentDialog(s=null,roadId=''){if(!S.roads.length){toast('Primero crea un camino.');return}S.editSegment=s?.id||null;dlg(s?'Editar tramo':'Nuevo tramo',`<form id="geoSegmentForm" class="form-grid"><div class="full"><label class="field-label" for="gsRoad">Camino *</label><select class="field" id="gsRoad" required>${S.roads.map(r=>`<option value="${r.id}" ${(s?.road_id||roadId)===r.id?'selected':''}>${esc(r.code)} · ${esc(r.name)}</option>`).join('')}</select></div>${field('Código del tramo *','gsCode',s?.code||'','Ej. R720-000-005','text','required maxlength="60"')}${field('Progresiva inicial (km) *','gsStart',s?.start_km??'','Ej. 0.000','number','required min="0" step="0.001"')}${field('Progresiva final (km) *','gsEnd',s?.end_km??'','Ej. 5.000','number','required min="0" step="0.001"')}<div><label class="field-label" for="gsCondition">Condición</label><select class="field" id="gsCondition">${['Sin evaluar','Bueno','Regular','Malo'].map(x=>`<option ${s?.condition===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="note full">La progresiva final debe ser mayor que la inicial. La longitud se calcula automáticamente.</div></form>`,`<button class="btn" data-close>Cancelar</button><button class="btn primary" data-road-action="save-segment">${s?'Guardar cambios':'Crear tramo'}</button>`)}
+function roadRebuildSeedFromAttributes(road){
+ const a=road?.attributes||{};
+ const num=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
+ const slat=num(a.start_latitude??a.start_north),slng=num(a.start_longitude??a.start_east);
+ const elat=num(a.end_latitude??a.end_north),elng=num(a.end_longitude??a.end_east);
+ if([slat,slng,elat,elng].some(v=>v===null)||Math.abs(slat)>90||Math.abs(elat)>90||Math.abs(slng)>180||Math.abs(elng)>180) throw new Error('El camino no tiene coordenadas geográficas válidas en sus atributos. Guarda primero las coordenadas de inicio y fin.');
+ return {type:'LineString',coordinates:[[slng,slat],[elng,elat]]};
+}
+function roadExpectedLengthMeters(road){
+ const a=road?.attributes||{};
+ const start=Number(road?.intervention_start_km??a.km_start);
+ const end=Number(road?.intervention_end_km??a.km_end);
+ if(Number.isFinite(start)&&Number.isFinite(end)&&end>start)return (end-start)*1000;
+ const official=Number(road?.official_length_m);
+ if(Number.isFinite(official)&&official>0)return official;
+ return null;
+}
+function assertRoadRebuildLength(result,target){
+ if(target===null)return;
+ const actual=Number(result?.length_m),tolerance=Math.max(target*.03,50);
+ if(!Number.isFinite(actual)||Math.abs(actual-target)>tolerance)throw new Error(`La ruta calculada (${Number.isFinite(actual)?(actual/1000).toFixed(3):'sin longitud'} km) no cumple la longitud objetivo de ${(target/1000).toFixed(3)} km. No se acepta como reconstrucción válida.`);
+}
 async function saveRoad(){
  const f=$('#geoRoadForm');if(!f.reportValidity())return;
  const c=sb(),src=S.pendingRoadSource;
@@ -303,17 +325,19 @@ async function saveRoad(){
  const b=$('[data-road-action="save-road"]');if(b?.dataset.busy==='1')return;if(b){b.disabled=true;b.dataset.busy='1';b.textContent='Guardando y reconstruyendo…';}
  let insertedId=null,reconstructionApplied=false;
  try{
+  const coordinateSeed={type:'LineString',coordinates:[[geographicStart[1],geographicStart[0]],[geographicEnd[1],geographicEnd[0]]]};
   if(S.editRoad){
-   const {error}=await c.from('roads').update({code:payload.code,name:payload.name,road_type:payload.road_type,surface_type:payload.surface_type,length_m:null,attributes:payload.attributes,road_role:payload.road_role,contracting_modality:payload.contracting_modality,road_network_type:payload.road_network_type,intervention_start_km:payload.intervention_start_km,intervention_end_km:payload.intervention_end_km,updated_at:new Date().toISOString()}).eq('id',S.editRoad).eq('organization_id',S.org.id).eq('project_id',S.projectId);
+   const {error}=await c.from('roads').update({code:payload.code,name:payload.name,road_type:payload.road_type,surface_type:payload.surface_type,length_m:null,geom:coordinateSeed,attributes:payload.attributes,road_role:payload.road_role,contracting_modality:payload.contracting_modality,road_network_type:payload.road_network_type,intervention_start_km:payload.intervention_start_km,intervention_end_km:payload.intervention_end_km,updated_at:new Date().toISOString()}).eq('id',S.editRoad).eq('organization_id',S.org.id).eq('project_id',S.projectId);
    if(error)throw error;insertedId=S.editRoad;
   }else{
    const {data:userData,error:userError}=await c.auth.getUser();if(userError)throw userError;
-   const {data,error}=await c.from('roads').insert({...payload,created_by:userData.user.id}).select('id').single();if(error)throw error;insertedId=data.id;
+   const {data,error}=await c.from('roads').insert({...payload,geom:coordinateSeed,created_by:userData.user.id}).select('id').single();if(error)throw error;insertedId=data.id;
   }
-  // Una sola operación lógica desde el botón: la geometría se reconstruye con las coordenadas recién guardadas.
+  // La semilla espacial ahora refleja las coordenadas recién guardadas, no la geometría histórica.
   const {data:result,error:rebuildError}=await c.rpc('geotracia_rebuild_road_geometry_auto',{p_road_id:insertedId,p_apply:true});
   if(rebuildError)throw rebuildError;
   if(result?.status!=='applied'||result?.applied!==true)throw Error(result?.message||`El motor no confirmó la reconstrucción (estado: ${result?.status||'desconocido'}).`);
+  assertRoadRebuildLength(result,roadExpectedLengthMeters({attributes:roadAttributes,intervention_start_km:kmStart,intervention_end_km:kmEnd,official_length_m:existingRoad?.official_length_m}));
   reconstructionApplied=true;
   roadCaptureStopGps();if(ROAD_CAPTURE.map){try{ROAD_CAPTURE.map.remove()}catch{}ROAD_CAPTURE.map=null;}
   $('#dialog').close();S.pendingRoadSource=null;
@@ -325,7 +349,7 @@ async function saveRoad(){
   // En edición se restaura el registro previo para no dejar atributos nuevos con geometría antigua.
   try{
    if(!reconstructionApplied&&insertedId&&!S.editRoad){const {error:rollbackError}=await c.from('roads').delete().eq('id',insertedId).eq('organization_id',S.org.id).eq('project_id',S.projectId);if(rollbackError)console.error('[GEOTRACIA] Falló la reversión del nuevo camino',rollbackError)}
-   else if(!reconstructionApplied&&insertedId&&existingRoad){const restore={code:existingRoad.code,name:existingRoad.name,road_type:existingRoad.road_type,surface_type:existingRoad.surface_type,length_m:existingRoad.length_m,attributes:existingRoad.attributes,road_role:existingRoad.road_role,contracting_modality:existingRoad.contracting_modality,road_network_type:existingRoad.road_network_type,intervention_start_km:existingRoad.intervention_start_km,intervention_end_km:existingRoad.intervention_end_km,updated_at:existingRoad.updated_at};const {error:rollbackError}=await c.from('roads').update(restore).eq('id',insertedId).eq('organization_id',S.org.id).eq('project_id',S.projectId);if(rollbackError)console.error('[GEOTRACIA] Falló la reversión de la edición',rollbackError)}
+   else if(!reconstructionApplied&&insertedId&&existingRoad){const restore={code:existingRoad.code,name:existingRoad.name,road_type:existingRoad.road_type,surface_type:existingRoad.surface_type,length_m:existingRoad.length_m,geom:existingRoad.geom,attributes:existingRoad.attributes,road_role:existingRoad.road_role,contracting_modality:existingRoad.contracting_modality,road_network_type:existingRoad.road_network_type,intervention_start_km:existingRoad.intervention_start_km,intervention_end_km:existingRoad.intervention_end_km,updated_at:existingRoad.updated_at};const {error:rollbackError}=await c.from('roads').update(restore).eq('id',insertedId).eq('organization_id',S.org.id).eq('project_id',S.projectId);if(rollbackError)console.error('[GEOTRACIA] Falló la reversión de la edición',rollbackError)}
   }catch(rollbackError){console.error('[GEOTRACIA] Error durante compensación',rollbackError)}
   toast('No se completó la operación: '+errMsg(e));console.error('[GEOTRACIA] Guardar/reconstruir camino falló',e);
   if(window.__geotraciaRoadsActive)await load();
@@ -339,14 +363,21 @@ async function rebuildRoadGeometry(id){
  buttons.forEach(b=>{b.dataset.busy='1';b.disabled=true;});
  try{
   const t=$('#toast');if(t){t.classList.remove('show');t.textContent='';}
+  const seed=roadRebuildSeedFromAttributes(road);
+  const {error:seedError}=await c.from('roads').update({geom:seed,updated_at:new Date().toISOString()}).eq('id',id).eq('organization_id',S.org.id).eq('project_id',S.projectId);
+  if(seedError)throw seedError;
   const {data:result,error}=await c.rpc('geotracia_rebuild_road_geometry_auto',{p_road_id:id,p_apply:true});
   if(error)throw error;
   if(result?.status!=='applied'||result?.applied!==true)throw Error(result?.message||`La reconstrucción no fue aplicada (estado: ${result?.status||'desconocido'}).`);
+  assertRoadRebuildLength(result,roadExpectedLengthMeters(road));
   if(S.roadPreviewLayer&&S.roadMap){S.roadMap.removeLayer(S.roadPreviewLayer);S.roadPreviewLayer=null;}
   await load();
   toast(`Geometría reconstruida correctamente: ${(Number(result.length_m)/1000).toFixed(3)} km.`);
   try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'geotracia:road-geometry-updated',projectId:S.projectId,roadId:id},location.origin)}catch(e){console.warn('[GEOTRACIA] No se pudo notificar la actualización del mapa',e)}
- }catch(e){console.error('[GEOTRACIA] Reconstrucción automática fallida',e);dlg('Reconstrucción no completada',`<div class="note">${esc(errMsg(e))}</div>`,`<button class="btn" data-close>Cerrar</button>`);}
+ }catch(e){
+  try{if(road?.geom){const {error:restoreError}=await c.from('roads').update({geom:road.geom}).eq('id',id).eq('organization_id',S.org.id).eq('project_id',S.projectId);if(restoreError)console.error('[GEOTRACIA] No se pudo restaurar la geometría anterior',restoreError)}}catch(restoreError){console.error('[GEOTRACIA] Error restaurando geometría anterior',restoreError)}
+  console.error('[GEOTRACIA] Reconstrucción automática fallida',e);dlg('Reconstrucción no completada',`<div class="note">${esc(errMsg(e))}</div>`,`<button class="btn" data-close>Cerrar</button>`);
+ }
  finally{buttons.forEach(b=>{b.disabled=false;delete b.dataset.busy;});}
 }
 async function saveSegment(){let f=$('#geoSegmentForm');if(!f.reportValidity())return;let start=Number($('#gsStart').value),end=Number($('#gsEnd').value);if(end<=start){toast('La progresiva final debe ser mayor que la inicial.');return}let c=sb(),payload={organization_id:S.org.id,project_id:S.projectId,road_id:$('#gsRoad').value,code:$('#gsCode').value.trim(),start_km:start,end_km:end,condition:$('#gsCondition').value};let b=$('[data-road-action="save-segment"]');b.disabled=true;try{let out;if(S.editSegment)out=await c.from('segments').update({road_id:payload.road_id,code:payload.code,start_km:start,end_km:end,condition:payload.condition,updated_at:new Date().toISOString()}).eq('id',S.editSegment).eq('organization_id',S.org.id).eq('project_id',S.projectId);else{let {data,error}=await c.auth.getUser();if(error)throw error;out=await c.from('segments').insert({...payload,created_by:data.user.id})}if(out.error)throw out.error;$('#dialog').close();toast(S.editSegment?'Tramo actualizado.':'Tramo guardado en Supabase.');await load()}catch(e){toast(errMsg(e));b.disabled=false}}
