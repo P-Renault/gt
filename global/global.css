@@ -59,3 +59,17 @@
 @media(max-width:760px){.inventory-road-sublist{margin:0 8px 12px}.inventory-record-head{display:none}.inventory-record-item{grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:12px}.inventory-record-item>div:nth-child(2),.inventory-record-item>div:nth-child(3),.inventory-record-item>div:nth-child(4){font-size:11px}.inventory-record-detail{grid-column:1/-1}.inventory-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-road-table-head{display:none}.inventory-road-table-row{grid-template-columns:minmax(0,1fr) auto}.inventory-road-actions{grid-column:2;grid-row:2;gap:7px}.inventory-icon-action{width:40px;height:38px}}
 /* Registro de caminos del proyecto: se renderiza en el documento Global, fuera del iframe cartográfico. */
 .global-road-register-parent{margin-top:18px;min-width:0;overflow:hidden}.global-road-register-parent .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.global-road-register-parent .panel-head h2{margin:0 0 5px}.global-road-register-parent .panel-head p{margin:0;color:#718096;font-size:13px}.global-road-register-wrap{width:100%;overflow-x:auto}.global-road-register-table{width:100%;min-width:980px;border-collapse:collapse;font-size:12px;color:#263746}.global-road-register-table th,.global-road-register-table td{border:1px solid #cbd2d8;padding:9px 8px;text-align:center;vertical-align:middle}.global-road-register-table thead th{background:#e7e7e7;color:#1f2933;font-weight:700;white-space:nowrap}.global-road-register-table tbody tr:nth-child(even){background:#f7f9fa}.global-road-register-table tbody td:nth-child(4){text-align:left;min-width:180px}.global-road-register-table tbody td:nth-child(5){min-width:145px}
+
+/* Tabla de caminos: distribución compacta y acción de edición */
+.global-road-register-wrap{overflow-x:auto;max-width:100%}
+.global-road-register-table{min-width:900px;table-layout:auto;font-size:11px}
+.global-road-register-table th,.global-road-register-table td{padding:6px 5px;white-space:normal}
+.global-road-register-table thead th{padding:7px 5px;font-size:10px}
+.global-road-register-table tbody td:nth-child(2),.global-road-register-table tbody td:nth-child(3),.global-road-register-table tbody td:nth-child(6),.global-road-register-table tbody td:nth-child(7),.global-road-register-table tbody td:nth-child(8),.global-road-register-table tbody td:nth-child(9),.global-road-register-table tbody td:nth-child(10),.global-road-register-table tbody td:nth-child(11){white-space:nowrap}
+.global-road-register-table tbody td:nth-child(4){min-width:150px}
+.global-road-register-table tbody td:nth-child(5){min-width:125px}
+.global-road-register-table .global-road-edit-cell{width:48px;min-width:48px;padding:4px}
+.global-road-edit-button{display:inline-grid;place-items:center;width:30px;height:30px;padding:6px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#0f8f8a;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.global-road-edit-button:hover{background:#e8f7f5;border-color:#0faaa2;transform:translateY(-1px)}
+.global-road-edit-button:focus-visible{outline:2px solid #0faaa2;outline-offset:2px}
+.global-road-edit-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
