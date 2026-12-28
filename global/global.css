@@ -73,3 +73,15 @@
 .global-road-edit-button:hover{background:#e8f7f5;border-color:#0faaa2;transform:translateY(-1px)}
 .global-road-edit-button:focus-visible{outline:2px solid #0faaa2;outline-offset:2px}
 .global-road-edit-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Tabla Global de caminos: columna compacta para reconstrucción de geometría. */
+.global-road-register-table{min-width:850px;table-layout:fixed}
+.global-road-register-table th:nth-last-child(2),.global-road-register-table th:last-child{width:76px}
+.global-road-register-table .global-road-edit-cell,.global-road-register-table .global-road-rebuild-cell{width:76px;min-width:76px;padding:4px}
+.global-road-rebuild-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:4px 6px;border:1px solid #b9d9d4;border-radius:7px;background:#f1faf8;color:#087f78;font-size:10px;font-weight:700;white-space:nowrap;cursor:pointer}
+.global-road-rebuild-button:hover{background:#def4ef;border-color:#0faaa2}
+.global-road-rebuild-button:disabled{opacity:.55;cursor:wait}
+.global-road-rebuild-button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.global-road-register-table tbody td:nth-child(4){min-width:0;overflow-wrap:anywhere}
+.global-road-register-table tbody td:nth-child(5){min-width:0;overflow-wrap:anywhere}
+@media(max-width:1100px){.global-road-register-table{min-width:820px}.global-road-rebuild-button span{display:none}.global-road-register-table th:nth-last-child(2),.global-road-register-table th:last-child{width:42px}.global-road-register-table .global-road-edit-cell,.global-road-register-table .global-road-rebuild-cell{width:42px;min-width:42px}}
