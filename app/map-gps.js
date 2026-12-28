@@ -26,9 +26,9 @@ const roadsResult=await query;
 if(roadsResult.error)throw roadsResult.error;
 const roads=roadsResult.data||[];
 if(!roads.length){console.info("[GEOTRACIA GLOBAL] No hay caminos registrados para el proyecto",projectId);return false;}
-const geometryResult=await client.rpc("geotracia_project_road_geometries",{p_project_id:projectId});
-let geometries=!geometryResult.error&&Array.isArray(geometryResult.data)?geometryResult.data:[];
-if(!geometries.length)geometries=roads.filter(r=>r.geom).map(r=>({road_id:r.id,geojson:r.geom}));
+// Usar exclusivamente roads.geom, que es la geometría persistida y recién consultada para el proyecto.
+// La RPC geotracia_project_road_geometries puede devolver una copia desfasada y no debe sobrescribirla.
+const geometries=roads.filter(r=>r.geom).map(r=>({road_id:r.id,geojson:r.geom}));
 const byId=new Map(roads.map(r=>[String(r.id),r])),layers=[];
 for(const item of geometries){
 const road=byId.get(String(item.road_id||item.id||""));if(!road)continue;
