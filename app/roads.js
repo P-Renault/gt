@@ -317,7 +317,7 @@ async function rebuildRoadGeometry(id){
   if(!preview||typeof preview!=='object')throw Error('Supabase devolvió una respuesta inesperada.');
   const length=Number(preview.length_m||preview.geometry_length_m||0),target=Number(preview.target_length_m||0),segments=Number(preview.path_edges||preview.segment_count||0);
   // Mostrar también candidatas rechazadas, diferenciadas en naranja; nunca confundirlas con una ruta validada.
-  if(preview.geojson && ['preview','length_mismatch','route_requires_review','invalid_route'].includes(preview.status)){
+  if(preview.geojson && ['preview','length_mismatch','route_requires_review','invalid_route','end_anchor_too_far'].includes(preview.status)){
    try{
     let gj=preview.geojson;if(typeof gj==='string')gj=JSON.parse(gj);if(gj.type==='Feature')gj=gj.geometry;
     if(gj?.type&&gj.coordinates&&window.L&&S.roadMap){
@@ -344,7 +344,8 @@ async function rebuildRoadGeometry(id){
    }catch(drawError){console.warn('No se pudo dibujar la vista previa',drawError)}
   }
   if(preview.status!=='preview'){
-   const details=(preview.message||'La ruta requiere revisión.')+(preview.geojson?' La candidata rechazada se muestra en naranja. El sistema no guardará trazados que se desvíen más de 3 % de la longitud operacional declarada.':'');
+   const diagnostics=[preview.start_snap_m!=null?`Ajuste al inicio: ${Number(preview.start_snap_m).toLocaleString('es-CL',{maximumFractionDigits:1})} m.`:'',preview.end_anchor_distance_m!=null?`Distancia al punto final: ${Number(preview.end_anchor_distance_m).toLocaleString('es-CL',{maximumFractionDigits:1})} m.`:'',preview.nearest_end_distance_m!=null?`Nodo final más cercano: ${Number(preview.nearest_end_distance_m).toLocaleString('es-CL',{maximumFractionDigits:1})} m.`:''].filter(Boolean).join(' ');
+   const details=(preview.message||'La ruta requiere revisión.')+' '+diagnostics+(preview.geojson?' La candidata rechazada se muestra en naranja.':'');
    dlg('Reconstrucción automática no completada',`<div class="form-grid"><div class="full note">${esc(details)}</div><div><b>Camino</b><div>${esc(road.code)} · ${esc(road.name)}</div></div><div><b>Segmentos de ruta</b><div>${segments}</div></div><div><b>Segmentos candidatos</b><div>${Number(preview.candidate_edges||0)}</div></div><div><b>Longitud candidata</b><div>${length?km(length)+' m':'No calculada'}</div></div><div><b>Longitud declarada/progresivas</b><div>${target?km(target)+' m':'No informada'}</div></div><div class="full sub">La geometría guardada no se modificó. Corrige la cartografía o las referencias del registro si la red no permite conectar la ruta.</div></div>`,`<button class="btn" data-close>Cerrar</button>`);
    return;
   }
