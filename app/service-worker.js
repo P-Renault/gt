@@ -1,4 +1,4 @@
-const SHELL_CACHE='geotracia-shell-offline-v37-20261224';
+const SHELL_CACHE='geotracia-shell-offline-v38-20261228';
 const TILE_CACHE='geotracia-osm-tiles-v1';
 const TILE_CACHE_LIMIT=1200;
 const SHELL=[
@@ -10,7 +10,7 @@ const SHELL=[
  './map-gps-v11-osm-longitud.css?v=3.4','./map-gps-google.css?v=1.0',
  './supabase-config.js','./auth.js?v=legal-consent-v1',
  './app.js?v=inventory-gps-redesign-v2-20261115',
- './roads.js?v=route-register-fields-v4-20261224','./sidebar-toggle.js?v=2.3',
+ './roads.js?v=utm-wgs84-v2-20261228','./sidebar-toggle.js?v=2.3',
  './map-gps.js?v=3.3-route-register','./map-gps-v06.js','./map-gps-v10-longitud-vial.js?v=2.6',
  './map-gps-v11-osm-longitud.js?v=3.6','./google-maps-config.js?v=1.0',
  './map-gps-google.js?v=1.0','./geotracia-logo.png','./geotracia-symbol.png',
